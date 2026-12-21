@@ -80,7 +80,7 @@ export function LinhaTrade({
       </div>
 
       <div className="flex lg:justify-end">
-        <BotaoConcluir grande={grande} onConfirmar={onConcluir} exemploTexto="Ex.: promoção lançada na loja" />
+        <BotaoConcluir titulo={p.nome} grande={grande} onConfirmar={onConcluir} exemploTexto="Ex.: promoção lançada na loja" />
       </div>
     </li>
   );

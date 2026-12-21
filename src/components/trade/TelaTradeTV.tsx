@@ -2,20 +2,20 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
 import { hora, moedaCurta } from "@/lib/formato";
-import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
+import { concluirAlerta, idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
+import { ROTULO_GRAVIDADE } from "@/lib/regras-trade";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
 import { Logo } from "../Logo";
-import { corTom, Tag, type Tom } from "../ui";
+import { BotaoConcluir, corTom, Tag, type Tom } from "../ui";
 import { usePainel } from "../usePainel";
 
 /**
  * Dash Trade para a TV: tela fixa, sem rolagem e sem interação.
- * Uma linha por produto com só o essencial para ler de longe: o quê, o problema e o que fazer.
- * Detalhes (risco completo, gráfico, botão Concluir) ficam na tela /trade.
+ * Uma linha por produto com só o essencial para ler de longe: o quê, a queda e o que fazer.
  * Tamanhos usam o menor entre altura e largura da tela, então nada se sobrepõe em nenhuma TV.
  */
 const MAXIMO_NA_TELA = 6;
-const COLUNAS = "grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,6fr)]";
+const COLUNAS = "grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,6fr)_minmax(0,1.3fr)]";
 
 const TOM: Record<Gravidade, Tom> = { critico: "critico", alto: "serio", medio: "aviso" };
 const NOME: Record<Gravidade, string> = { critico: "Crítico", alto: "Alto", medio: "Médio" };
@@ -49,7 +49,7 @@ function Relogio() {
 
 /**
  * Gráfico de queda: vendas das últimas 8 semanas em barras.
- * Linha tracejada = ritmo de antes (média das 4 primeiras semanas).
+ * Linha tracejada (atrás das barras) = ritmo de antes (média das 4 primeiras semanas).
  * Barras que ficaram bem abaixo desse ritmo aparecem em vermelho.
  */
 function GraficoQueda({ semanas }: { semanas: number[] }) {
@@ -63,6 +63,7 @@ function GraficoQueda({ semanas }: { semanas: number[] }) {
   const yAntes = A - (antes / max) * A;
   return (
     <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="block h-full w-full" aria-hidden>
+      <line x1={0} x2={L} y1={yAntes} y2={yAntes} stroke="var(--texto-2)" strokeOpacity={0.55} strokeWidth={1} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
       {semanas.map((v, i) => {
         const h = Math.max(0.8, (v / max) * A);
         const caiu = v < antes * 0.8;
@@ -78,7 +79,6 @@ function GraficoQueda({ semanas }: { semanas: number[] }) {
           />
         );
       })}
-      <line x1={0} x2={L} y1={yAntes} y2={yAntes} stroke="var(--texto)" strokeWidth={0.6} strokeDasharray="2 1.5" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -111,6 +111,15 @@ function Queda({ alerta }: { alerta: AlertaTrade }) {
 }
 
 function Linha({ alerta }: { alerta: AlertaTrade }) {
+  const concluir = (texto: string) =>
+    concluirAlerta({
+      alertaId: alerta.id,
+      tela: "trade",
+      titulo: alerta.produto.nome,
+      urgencia: ROTULO_GRAVIDADE[alerta.gravidade],
+      oQueFoiFeito: texto,
+      usuario: "Vendas/MKT",
+    });
   const tom = TOM[alerta.gravidade];
   return (
     <li className={`relative grid min-h-0 ${COLUNAS} items-center gap-[3vw] border-t border-borda pl-[1.6vw]`}>
@@ -144,6 +153,10 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
             <span style={{ fontSize: T.pequeno }}>{NOME_RISCO[alerta.nivelRisco]}</span>
           </Tag>
         </p>
+      </div>
+
+      <div className="flex justify-end pr-[0.2vw]">
+        <BotaoConcluir titulo={alerta.produto.nome} onConfirmar={concluir} exemploTexto="Ex.: promoção leve 3 pague 2 lançada na loja hoje" estilo={{ fontSize: T.apoio }} />
       </div>
     </li>
   );
@@ -183,8 +196,9 @@ export function TelaTradeTV() {
         style={{ fontSize: T.pequeno }}
       >
         <span>Produto parado ou vendendo menos</span>
-        <span>Queda nas vendas, últimas 8 semanas (tracejado = ritmo de antes)</span>
+        <span>Vendas nas últimas 8 semanas. Tracejado: ritmo de antes</span>
         <span className="text-dourado">O que fazer</span>
+        <span />
       </div>
 
       {erro ? (

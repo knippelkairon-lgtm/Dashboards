@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { hora } from "@/lib/formato";
 
 export type Tom = "critico" | "serio" | "aviso" | "ok" | "neutro";
@@ -163,63 +164,126 @@ export function Filtros<T extends string>({
   );
 }
 
-/** Botão "Concluir": pergunta o que foi feito antes de registrar. */
+/**
+ * Botão "Concluir": abre uma janela no centro da tela, com o fundo embaçado,
+ * perguntando o que foi feito antes de registrar.
+ */
 export function BotaoConcluir({
   onConfirmar,
   exemploTexto,
+  titulo,
   grande,
+  estilo,
 }: {
   onConfirmar: (oQueFoiFeito: string) => void;
   exemploTexto: string;
+  titulo?: string;
   grande?: boolean;
+  estilo?: React.CSSProperties;
 }) {
   const [aberto, setAberto] = useState(false);
-  const [texto, setTexto] = useState("");
-
-  if (!aberto) {
-    return (
+  return (
+    <>
       <button
         onClick={() => setAberto(true)}
+        style={estilo}
         className={`shrink-0 rounded border border-borda font-medium text-texto hover:border-ok hover:text-ok-texto ${
-          grande ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"
+          estilo ? "px-[1.2em] py-[0.6em]" : grande ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"
         }`}
       >
         Concluir
       </button>
-    );
-  }
-  return (
-    <form
-      className="flex w-full flex-col gap-2 sm:w-72"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onConfirmar(texto.trim() || "Concluído sem observação");
-      }}
+      {aberto && (
+        <JanelaConcluir
+          titulo={titulo}
+          exemploTexto={exemploTexto}
+          onFechar={() => setAberto(false)}
+          onConfirmar={(t) => {
+            setAberto(false);
+            onConfirmar(t);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function JanelaConcluir({
+  titulo,
+  exemploTexto,
+  onFechar,
+  onConfirmar,
+}: {
+  titulo?: string;
+  exemploTexto: string;
+  onFechar: () => void;
+  onConfirmar: (t: string) => void;
+}) {
+  const [texto, setTexto] = useState("");
+
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
+    window.addEventListener("keydown", tecla);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", tecla);
+      document.body.style.overflow = overflow;
+    };
+  }, [onFechar]);
+
+  const enviar = () => onConfirmar(texto.trim() || "Concluído sem observação");
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-6 backdrop-blur-md"
+      onMouseDown={(e) => e.target === e.currentTarget && onFechar()}
     >
-      <label className="text-[13px] text-texto-2" htmlFor="o-que-foi-feito">
-        O que foi feito?
-      </label>
-      <input
-        id="o-que-foi-feito"
-        autoFocus
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        placeholder={exemploTexto}
-        className="rounded border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado"
-      />
-      <div className="flex gap-2">
-        <button type="submit" className="flex-1 rounded bg-texto px-3 py-2 text-sm font-medium text-fundo hover:bg-white">
-          Concluir
-        </button>
-        <button
-          type="button"
-          onClick={() => setAberto(false)}
-          className="rounded px-3 py-2 text-sm text-texto-2 hover:text-texto"
-        >
-          Cancelar
-        </button>
-      </div>
-    </form>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="janela-concluir-titulo"
+        className="flex w-full max-w-2xl flex-col gap-5 rounded-md border border-borda bg-superficie p-8 shadow-2xl"
+        onSubmit={(e) => {
+          e.preventDefault();
+          enviar();
+        }}
+      >
+        <div>
+          <h2 id="janela-concluir-titulo" className="titulo text-3xl">
+            O que foi feito?
+          </h2>
+          {titulo && <p className="mt-1 text-base text-texto-2">{titulo}</p>}
+        </div>
+        <textarea
+          autoFocus
+          rows={5}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              enviar();
+            }
+          }}
+          placeholder={exemploTexto}
+          maxLength={1000}
+          className="w-full resize-none rounded border border-borda bg-fundo p-4 text-lg leading-relaxed outline-none focus:border-dourado"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] text-texto-2">Ctrl + Enter também conclui. Esc cancela.</p>
+          <div className="flex gap-3">
+            <button type="button" onClick={onFechar} className="rounded px-5 py-3 text-base text-texto-2 hover:text-texto">
+              Cancelar
+            </button>
+            <button type="submit" className="rounded bg-texto px-6 py-3 text-base font-medium text-fundo hover:bg-white">
+              Concluir
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>,
+    document.body,
   );
 }
 

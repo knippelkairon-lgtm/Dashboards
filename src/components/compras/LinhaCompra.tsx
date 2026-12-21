@@ -98,7 +98,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
             <span className="ml-1 text-base font-normal text-texto-2">{item.unidade}</span>
           </p>
         </div>
-        <BotaoConcluir onConfirmar={onConcluir} exemploTexto={`Ex.: pedido de ${inteiro(alerta.quantidadeSugerida)} ${item.unidade}`} />
+        <BotaoConcluir titulo={item.nome} onConfirmar={onConcluir} exemploTexto={`Ex.: pedido de ${inteiro(alerta.quantidadeSugerida)} ${item.unidade}`} />
       </div>
     </li>
   );
