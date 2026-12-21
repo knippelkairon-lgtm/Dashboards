@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CATALOGO_SEGREDOS, validarSegredo, type StatusSegredo } from "@/lib/catalogo-segredos";
 import { dataHora } from "@/lib/formato";
 import { supabaseNavegador, supabaseNavegadorDisponivel } from "@/lib/supabase-navegador";
+import { GestaoUsuarios } from "./GestaoUsuarios";
+import { useSessao } from "./Sessao";
 import { Tag } from "./ui";
 
 /** Sai sozinho depois deste tempo sem uso. */
@@ -53,23 +55,26 @@ function Cofre() {
   const [status, setStatus] = useState<StatusSegredo[]>([]);
   const [auditoria, setAuditoria] = useState<Auditoria[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sessao = useSessao();
 
   const sair = useCallback(async () => {
-    await sb.auth.signOut();
     setStatus([]);
     setAuditoria([]);
+    // Logado pelas telas: sai do sistema todo (volta para a tela de entrar).
+    if (sessao.usuario) return sessao.sair();
+    await sb.auth.signOut();
     setEtapa("login");
-  }, [sb]);
+  }, [sb, sessao]);
 
   const chamar = useCallback(
-    async (metodo: "GET" | "PUT" | "DELETE", corpo?: object) => {
+    async (metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", corpo?: object, url = "/api/admin/segredos") => {
       const { data } = await sb.auth.getSession();
       const token = data.session?.access_token;
       if (!token) {
         setEtapa("login");
         return { ok: false, erro: "Sessão expirada" };
       }
-      const r = await fetch("/api/admin/segredos", {
+      const r = await fetch(url, {
         method: metodo,
         cache: "no-store",
         headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
@@ -80,6 +85,12 @@ function Cofre() {
       return r.ok ? { ok: true, ...json } : { ok: false, erro: json.erro ?? `Erro ${r.status}` };
     },
     [sb],
+  );
+
+  // Estável entre renderizações: a lista de usuários só recarrega quando precisa.
+  const chamarUsuarios = useCallback(
+    (metodo: "GET" | "POST" | "PATCH" | "DELETE", corpo?: object) => chamar(metodo, corpo, "/api/admin/usuarios"),
+    [chamar],
   );
 
   const carregar = useCallback(async () => {
@@ -172,6 +183,7 @@ function Cofre() {
           </ul>
         </details>
       )}
+      <GestaoUsuarios chamar={chamarUsuarios} />
     </div>
   );
 }

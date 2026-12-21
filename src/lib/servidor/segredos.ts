@@ -58,7 +58,7 @@ export async function listarStatus(): Promise<StatusSegredo[]> {
   });
 }
 
-async function registrarTentativaEVerificarLimite(adminId: string) {
+export async function registrarTentativaEVerificarLimite(adminId: string) {
   const db = supabaseAdmin();
   const desde = new Date(Date.now() - JANELA_MINUTOS * 60_000).toISOString();
   const { count } = await db

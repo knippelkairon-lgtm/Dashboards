@@ -1,5 +1,7 @@
 import "server-only";
+import type { TelaRegistro } from "@/lib/papeis";
 import type { RegistroAcao } from "@/lib/tipos";
+import type { Usuario } from "./auth";
 import { supabaseAdmin } from "./supabase-admin";
 
 /**
@@ -54,10 +56,11 @@ export class ErroRegistro extends Error {
   }
 }
 
-export async function listarRegistros(): Promise<RegistroAcao[]> {
+export async function listarRegistros(telas: TelaRegistro[]): Promise<RegistroAcao[]> {
   const { data, error } = await supabaseAdmin()
     .from(TABELA)
     .select(COLUNAS)
+    .in("tela", telas)
     .order("concluido_em", { ascending: false })
     .limit(5000);
   if (error) throw new ErroRegistro(500, "Não foi possível ler os concluídos");
@@ -70,7 +73,6 @@ export interface NovoRegistro {
   titulo: string;
   urgencia: string;
   oQueFoiFeito: string;
-  usuario: string;
 }
 
 function texto(v: unknown, max: number, obrigatorio = true): string {
@@ -91,11 +93,11 @@ export function validarNovo(corpo: unknown): NovoRegistro {
     titulo: texto(c.titulo, 300),
     urgencia: texto(c.urgencia, 30),
     oQueFoiFeito: texto(c.oQueFoiFeito, 1000),
-    usuario: texto(c.usuario, 120),
   };
 }
 
-export async function registrar(novo: NovoRegistro, ip: string): Promise<RegistroAcao> {
+/** "Quem fez" vem do login, nunca do navegador. */
+export async function registrar(novo: NovoRegistro, usuario: Usuario, ip: string): Promise<RegistroAcao> {
   const db = supabaseAdmin();
   const desde = new Date(Date.now() - JANELA_LIMITE_MIN * 60_000).toISOString();
   const { count } = await db.from(TABELA).select("id", { count: "exact", head: true }).eq("ip", ip).gte("concluido_em", desde);
@@ -112,7 +114,8 @@ export async function registrar(novo: NovoRegistro, ip: string): Promise<Registr
       titulo: novo.titulo,
       urgencia: novo.urgencia,
       o_que_foi_feito: novo.oQueFoiFeito,
-      usuario: novo.usuario,
+      usuario: usuario.nome.slice(0, 120),
+      usuario_id: usuario.id,
       criado_em: visto?.visto_em ?? agora,
       concluido_em: agora,
       ip,
@@ -126,13 +129,16 @@ export async function registrar(novo: NovoRegistro, ip: string): Promise<Registr
   return paraRegistro(data as Linha);
 }
 
-export async function desfazer(id: string): Promise<void> {
+/** Só quem concluiu (ou chefia/admin) desfaz, e só nos primeiros minutos. */
+export async function desfazer(id: string, usuario: Usuario): Promise<void> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ErroRegistro(400, "Dados inválidos");
   const db = supabaseAdmin();
   const limite = new Date(Date.now() - MINUTOS_PARA_DESFAZER * 60_000).toISOString();
-  const { data, error } = await db.from(TABELA).delete().eq("id", id).gte("concluido_em", limite).select("id, alerta_id");
+  let consulta = db.from(TABELA).delete().eq("id", id).gte("concluido_em", limite);
+  if (usuario.papel !== "admin" && usuario.papel !== "chefia") consulta = consulta.eq("usuario_id", usuario.id);
+  const { data, error } = await consulta.select("id, alerta_id");
   if (error) throw new ErroRegistro(500, "Não foi possível desfazer");
-  if (!data?.length) throw new ErroRegistro(409, `Só dá para desfazer nos primeiros ${MINUTOS_PARA_DESFAZER} minutos.`);
+  if (!data?.length) throw new ErroRegistro(409, `Só quem concluiu pode desfazer, e só nos primeiros ${MINUTOS_PARA_DESFAZER} minutos.`);
 }
 
 /**

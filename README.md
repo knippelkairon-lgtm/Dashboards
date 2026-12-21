@@ -59,4 +59,4 @@ supabase/schema.sql       rascunho das tabelas
 1. **Sankhya:** rodar as consultas do dashboard do Rogers pela API e gravar no Supabase (`/api/sync`, a cada 15–30 min).
 2. **Supabase:** guardar dados, alertas concluídos e histórico (hoje ficam só no navegador).
 3. **Claude:** gerar as ações recomendadas do Dash Trade respeitando margem mínima e desconto máximo.
-4. **Login** por usuário (Rogers, Vendas, Chefia).
+4. **Login** por usuário: pronto. Perfis em `src/lib/papeis.ts`; usuários criados em Configurações (admin + 2 etapas). Rodar `supabase/atualizacao-03-login.sql`.

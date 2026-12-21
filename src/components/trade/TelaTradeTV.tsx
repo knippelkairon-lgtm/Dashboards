@@ -7,6 +7,7 @@ import { ROTULO_GRAVIDADE } from "@/lib/regras-trade";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
 import { Logo } from "../Logo";
 import { BotaoConcluir, corTom, Tag, type Tom } from "../ui";
+import { useSessao } from "../Sessao";
 import { usePainel } from "../usePainel";
 
 /**
@@ -101,6 +102,7 @@ function Queda({ alerta }: { alerta: AlertaTrade }) {
 }
 
 function Linha({ alerta }: { alerta: AlertaTrade }) {
+  const { usuario } = useSessao();
   const tom = TOM[alerta.gravidade];
   const concluir = (texto: string) =>
     concluirAlerta({
@@ -109,7 +111,7 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
       titulo: alerta.produto.nome,
       urgencia: ROTULO_GRAVIDADE[alerta.gravidade],
       oQueFoiFeito: texto,
-      usuario: "Vendas/MKT",
+      usuario: usuario?.nome ?? "Vendas/MKT",
     });
 
   const p = alerta.produto;

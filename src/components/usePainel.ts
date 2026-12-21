@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { buscar } from "@/lib/sessao";
 
 /** Tempo entre atualizações automáticas da tela. */
 export const INTERVALO_ATUALIZACAO_MS = 5 * 60 * 1000;
@@ -13,7 +14,7 @@ export function usePainel<T>(url: string) {
   const atualizar = useCallback(async () => {
     setCarregando(true);
     try {
-      const r = await fetch(url, { cache: "no-store" });
+      const r = await buscar(url);
       if (!r.ok) throw new Error(`Erro ${r.status}`);
       setDados((await r.json()) as T);
       setErro(null);

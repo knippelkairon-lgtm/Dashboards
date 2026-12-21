@@ -4,6 +4,7 @@
 // Sem banco (ex.: rodando no PC sem chaves): fica só neste navegador, com histórico de exemplo.
 import { useSyncExternalStore } from "react";
 import { HISTORICO_EXEMPLO } from "./dados-exemplo";
+import { buscar } from "./sessao";
 import type { RegistroAcao } from "./tipos";
 
 /** Depois de concluído, o alerta some e só volta se o problema continuar após este prazo. */
@@ -60,7 +61,7 @@ let carregando: Promise<void> | null = null;
 async function carregar(): Promise<void> {
   carregando ??= (async () => {
     try {
-      const r = await fetch("/api/registros", { cache: "no-store" });
+      const r = await buscar("/api/registros");
       const corpo = await r.json();
       if (corpo.modo === "local") {
         modo = "local";
@@ -102,6 +103,14 @@ function assinar(f: () => void) {
       document.removeEventListener("visibilitychange", aoFocar);
     }
   };
+}
+
+/** Ao sair ou trocar de usuário: esquece os concluídos do anterior. */
+export function limparRegistros() {
+  modo = "carregando";
+  registros = VAZIO;
+  erro = null;
+  avisar();
 }
 
 /** Hook: concluídos sempre atualizados (recarrega a cada minuto e ao voltar para a aba). */
@@ -155,7 +164,7 @@ export async function concluirAlerta(r: Omit<RegistroAcao, "id" | "concluidoEm" 
   const temporario: RegistroAcao = { ...r, id: `temp-${Date.now()}`, criadoEm: agora, concluidoEm: agora };
   definir([temporario, ...registros]);
   try {
-    const resp = await fetch("/api/registros", {
+    const resp = await buscar("/api/registros", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(r),
@@ -178,7 +187,7 @@ export async function desfazerConclusao(registroId: string) {
   const antes = registros;
   definir(registros.filter((r) => r.id !== registroId));
   try {
-    const resp = await fetch(`/api/registros?id=${encodeURIComponent(registroId)}`, { method: "DELETE" });
+    const resp = await buscar(`/api/registros?id=${encodeURIComponent(registroId)}`, { method: "DELETE" });
     const corpo = await resp.json();
     if (!resp.ok) throw new Error(corpo.mensagem ?? "Não foi possível desfazer.");
     erro = null;

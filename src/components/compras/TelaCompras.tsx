@@ -7,6 +7,7 @@ import { ROTULO_URGENCIA } from "@/lib/regras";
 import { doMesAtual, mediaHoras } from "@/lib/sla";
 import { ESTOQUES_COMPRAS, NOMES_ESTOQUE, type TipoEstoque } from "@/lib/tipos";
 import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
+import { useSessao } from "../Sessao";
 import { usePainel } from "../usePainel";
 import { LinhaCompra } from "./LinhaCompra";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
@@ -16,6 +17,7 @@ type Filtro = "todos" | TipoEstoque;
 export function TelaCompras() {
   const { dados, erro, carregando, atualizar } = usePainel<PainelCompras>("/api/compras");
   const registros = useRegistros();
+  const { usuario } = useSessao();
   const [filtro, setFiltro] = useState<Filtro>("todos");
 
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
@@ -83,7 +85,7 @@ export function TelaCompras() {
                 titulo: a.item.nome,
                 urgencia: ROTULO_URGENCIA[a.urgencia],
                 oQueFoiFeito: texto,
-                usuario: "Rogers",
+                usuario: usuario?.nome ?? "Rogers",
               })
             }
           />

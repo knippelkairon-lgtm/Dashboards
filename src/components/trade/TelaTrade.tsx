@@ -9,6 +9,7 @@ import { ESTOQUES_TRADE, NOMES_ESTOQUE, type TipoEstoque } from "@/lib/tipos";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
 import { Logo } from "../Logo";
 import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
+import { useSessao } from "../Sessao";
 import { usePainel } from "../usePainel";
 import { LinhaTrade } from "./LinhaTrade";
 
@@ -33,6 +34,7 @@ function Relogio() {
 export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
   const { dados, erro, carregando, atualizar } = usePainel<PainelTrade>("/api/trade");
   const registros = useRegistros();
+  const { usuario } = useSessao();
   const [filtro, setFiltro] = useState<Filtro>("todos");
 
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
@@ -98,7 +100,7 @@ export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
                 titulo: a.produto.nome,
                 urgencia: ROTULO_GRAVIDADE[a.gravidade],
                 oQueFoiFeito: texto,
-                usuario: "Vendas/MKT",
+                usuario: usuario?.nome ?? "Vendas/MKT",
               })
             }
           />

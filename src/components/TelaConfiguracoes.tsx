@@ -45,10 +45,10 @@ export function TelaConfiguracoes() {
       <Cabecalho titulo="Configurações" subtitulo="Integrações, regras de cálculo e o que ainda falta." />
 
       <section className="mb-10">
-        <h2 className="titulo mb-1 text-2xl">Chaves e acessos</h2>
+        <h2 className="titulo mb-1 text-2xl">Chaves e usuários</h2>
         <p className="mb-4 text-sm text-texto-2">
           As chaves são guardadas criptografadas e nunca voltam a aparecer na tela, nem para o administrador.
-          Só administradores com verificação em duas etapas podem alterá-las, e toda alteração fica registrada.
+          Só administradores com verificação em duas etapas podem alterá-las ou cadastrar usuários, e toda alteração fica registrada.
         </p>
         <CofreChaves />
       </section>
