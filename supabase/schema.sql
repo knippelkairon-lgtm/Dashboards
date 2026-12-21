@@ -72,8 +72,12 @@ create table if not exists registros_acao (
   concluido_em timestamptz not null default now(),
   o_que_foi_feito text not null check (char_length(o_que_foi_feito) <= 1000),
   usuario text not null check (char_length(usuario) <= 120),
-  usuario_id uuid not null default auth.uid() references auth.users(id)
+  usuario_id uuid references auth.users(id),
+  ip text
 );
+create index if not exists registros_acao_concluido_idx on registros_acao (concluido_em desc);
+create index if not exists registros_acao_alerta_idx on registros_acao (alerta_id, concluido_em);
+create index if not exists registros_acao_ip_idx on registros_acao (ip, concluido_em);
 
 create table if not exists sincronizacoes (
   id bigserial primary key,
@@ -163,13 +167,12 @@ create policy "logado le sugestoes" on sugestoes_trade for select to authenticat
 drop policy if exists "logado le vistos" on alertas_vistos;
 create policy "logado le vistos" on alertas_vistos for select to authenticated using (true);
 
--- Ações: logado lê todas e registra só em seu próprio nome. Ninguém edita nem apaga (é histórico).
-grant select, insert on table registros_acao to authenticated;
+-- Ações: logado só lê. Quem grava é o servidor do sistema (validação + limite por endereço).
+grant select on table registros_acao to authenticated;
+revoke insert, update, delete on table registros_acao from authenticated;
 drop policy if exists "logado le acoes" on registros_acao;
 create policy "logado le acoes" on registros_acao for select to authenticated using (true);
 drop policy if exists "logado registra propria acao" on registros_acao;
-create policy "logado registra propria acao" on registros_acao for insert to authenticated
-  with check (usuario_id = (select auth.uid()));
 
 -- =====================================================================
 -- ADMINISTRADOR

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "sync-sankhya-7h": {
+      "schedule": "0 7 * * *",
+      "timezone": "America/Sao_Paulo",
+      "path": "/api/sync",
+      "requestMethod": "POST"
+    },
+    "sync-sankhya-13h": {
+      "schedule": "0 13 * * *",
+      "timezone": "America/Sao_Paulo",
+      "path": "/api/sync",
+      "requestMethod": "POST"
+    }
+  }
+}

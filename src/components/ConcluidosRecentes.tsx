@@ -1,6 +1,7 @@
 "use client";
+import { useEffect, useState } from "react";
 import { dataHora, duracao } from "@/lib/formato";
-import { desfazerConclusao, DIAS_OCULTO_APOS_CONCLUIR } from "@/lib/registro";
+import { desfazerConclusao, DIAS_OCULTO_APOS_CONCLUIR, MINUTOS_PARA_DESFAZER, podeDesfazer } from "@/lib/registro";
 import { horasResposta, ultimosDias } from "@/lib/sla";
 import type { RegistroAcao } from "@/lib/tipos";
 
@@ -14,6 +15,13 @@ export function ConcluidosRecentes({
   registros: RegistroAcao[];
   grande?: boolean;
 }) {
+  const [agora, setAgora] = useState(0);
+  useEffect(() => {
+    const tique = () => setAgora(Date.now());
+    tique();
+    const t = setInterval(tique, 30_000);
+    return () => clearInterval(t);
+  }, []);
   const recentes = ultimosDias(
     registros.filter((r) => r.tela === tela),
     DIAS_OCULTO_APOS_CONCLUIR,
@@ -34,12 +42,15 @@ export function ConcluidosRecentes({
                 {r.oQueFoiFeito}. Concluído em {dataHora(r.concluidoEm)}, respondido em {duracao(horasResposta(r))}.
               </p>
             </div>
-            <button
-              onClick={() => desfazerConclusao(r.id)}
-              className="rounded px-3 py-1.5 text-texto-2 underline-offset-4 hover:text-texto hover:underline"
-            >
-              Desfazer
-            </button>
+            {agora > 0 && podeDesfazer(r, agora) && (
+              <button
+                onClick={() => desfazerConclusao(r.id)}
+                title={`Dá para desfazer nos primeiros ${MINUTOS_PARA_DESFAZER} minutos`}
+                className="rounded px-3 py-1.5 text-texto-2 underline-offset-4 hover:text-texto hover:underline"
+              >
+                Desfazer
+              </button>
+            )}
           </li>
         ))}
       </ul>

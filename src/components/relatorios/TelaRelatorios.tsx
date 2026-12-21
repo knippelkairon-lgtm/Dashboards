@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { dataHora, duracao, inteiro } from "@/lib/formato";
-import { historicoCompleto, useRegistros } from "@/lib/registro";
+import { historicoCompleto, useModoRegistros, useRegistros } from "@/lib/registro";
 import { horasResposta, mediaHoras } from "@/lib/sla";
 import type { RegistroAcao } from "@/lib/tipos";
 import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
@@ -56,6 +56,7 @@ function exportarCSV(linhas: RegistroAcao[]) {
 
 export function TelaRelatorios() {
   const registros = useRegistros();
+  const modo = useModoRegistros();
   const [periodo, setPeriodo] = useState<Periodo>("mes");
   const [tela, setTela] = useState<Tela>("todas");
   const [inicio, setInicio] = useState(() => paraInput(new Date(Date.now() - 30 * 86_400_000)));
@@ -188,9 +189,11 @@ export function TelaRelatorios() {
         </div>
         </>
       )}
-      <p className="mt-3 text-xs text-texto-2">
-        Inclui um histórico de exemplo até o sistema estar ligado ao banco de dados.
-      </p>
+      {modo === "local" && (
+        <p className="mt-3 text-xs text-texto-2">
+          Inclui um histórico de exemplo até o sistema estar ligado ao banco de dados.
+        </p>
+      )}
     </div>
   );
 }
