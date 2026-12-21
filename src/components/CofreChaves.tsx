@@ -1,0 +1,482 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CATALOGO_SEGREDOS, validarSegredo, type StatusSegredo } from "@/lib/catalogo-segredos";
+import { dataHora } from "@/lib/formato";
+import { supabaseNavegador, supabaseNavegadorDisponivel } from "@/lib/supabase-navegador";
+import { Tag } from "./ui";
+
+/** Sai sozinho depois deste tempo sem uso. */
+const INATIVIDADE_MS = 10 * 60 * 1000;
+
+type Etapa = "carregando" | "login" | "cadastrar-2fa" | "codigo-2fa" | "liberado";
+
+interface Auditoria {
+  nome: string;
+  acao: string;
+  email: string;
+  ip: string;
+  criado_em: string;
+}
+
+const CAMPO =
+  "w-full rounded-lg border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado disabled:opacity-50";
+const BOTAO =
+  "rounded-lg border border-dourado/50 bg-dourado/10 px-4 py-2 text-sm font-medium text-dourado hover:bg-dourado/20 disabled:opacity-50";
+
+export function CofreChaves() {
+  if (!supabaseNavegadorDisponivel()) return <CofreIndisponivel />;
+  return <Cofre />;
+}
+
+function CofreIndisponivel() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Aviso>
+        As caixinhas abaixo passam a funcionar quando o banco de dados (Supabase) for ligado. Até lá, elas ficam bloqueadas
+        e nenhuma chave pode ser digitada.
+      </Aviso>
+      <ListaCaixas desabilitado status={[]} onSalvar={async () => null} onRemover={async () => null} />
+    </div>
+  );
+}
+
+function Aviso({ children, tom = "aviso" }: { children: React.ReactNode; tom?: "aviso" | "critico" }) {
+  const cor = tom === "critico" ? "border-critico/40 bg-critico/10 text-critico" : "border-aviso/40 bg-aviso/10 text-aviso";
+  return <p className={`rounded-lg border px-4 py-3 text-sm ${cor}`}>{children}</p>;
+}
+
+function Cofre() {
+  const sb = supabaseNavegador();
+  const [etapa, setEtapa] = useState<Etapa>("carregando");
+  const [email, setEmail] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusSegredo[]>([]);
+  const [auditoria, setAuditoria] = useState<Auditoria[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const sair = useCallback(async () => {
+    await sb.auth.signOut();
+    setStatus([]);
+    setAuditoria([]);
+    setEtapa("login");
+  }, [sb]);
+
+  const chamar = useCallback(
+    async (metodo: "GET" | "PUT" | "DELETE", corpo?: object) => {
+      const { data } = await sb.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) {
+        setEtapa("login");
+        return { ok: false, erro: "Sessão expirada" };
+      }
+      const r = await fetch("/api/admin/segredos", {
+        method: metodo,
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
+        body: corpo ? JSON.stringify(corpo) : undefined,
+      });
+      const json = await r.json().catch(() => ({}));
+      if (r.status === 401) setEtapa("login");
+      return r.ok ? { ok: true, ...json } : { ok: false, erro: json.erro ?? `Erro ${r.status}` };
+    },
+    [sb],
+  );
+
+  const carregar = useCallback(async () => {
+    const r = await chamar("GET");
+    if (r.ok) {
+      setStatus(r.segredos);
+      setAuditoria(r.auditoria);
+      setErro(null);
+    } else setErro(r.erro);
+  }, [chamar]);
+
+  /** Decide a etapa a partir da sessão atual. */
+  const avaliar = useCallback(async () => {
+    const { data: sessao } = await sb.auth.getSession();
+    if (!sessao.session) return setEtapa("login");
+    setEmail(sessao.session.user.email ?? "");
+    const { data: nivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (nivel?.currentLevel === "aal2") {
+      setEtapa("liberado");
+      return carregar();
+    }
+    const { data: fatores } = await sb.auth.mfa.listFactors();
+    setEtapa(fatores?.totp?.length ? "codigo-2fa" : "cadastrar-2fa");
+  }, [sb, carregar]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- verificação inicial da sessão
+    avaliar();
+  }, [avaliar]);
+
+  // Sai automaticamente por inatividade.
+  useEffect(() => {
+    if (etapa === "login" || etapa === "carregando") return;
+    const reiniciar = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(sair, INATIVIDADE_MS);
+    };
+    reiniciar();
+    const eventos = ["mousemove", "keydown", "click", "scroll"] as const;
+    eventos.forEach((e) => window.addEventListener(e, reiniciar, { passive: true }));
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      eventos.forEach((e) => window.removeEventListener(e, reiniciar));
+    };
+  }, [etapa, sair]);
+
+  if (etapa === "carregando") return <p className="text-sm text-texto-2">Verificando acesso…</p>;
+  if (etapa === "login") return <Login onEntrou={avaliar} />;
+  if (etapa === "cadastrar-2fa") return <Cadastrar2FA onPronto={avaliar} onSair={sair} />;
+  if (etapa === "codigo-2fa") return <Codigo2FA onPronto={avaliar} onSair={sair} />;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span className="text-texto-2">
+          Administrador: <span className="text-texto">{email}</span> · verificação em duas etapas ativa
+        </span>
+        <button onClick={sair} className="rounded-lg border border-borda px-3 py-1.5 text-texto-2 hover:text-texto">
+          Sair
+        </button>
+      </div>
+      {erro && <Aviso tom="critico">{erro}</Aviso>}
+      <ListaCaixas
+        status={status}
+        onSalvar={async (nome, valor) => {
+          const r = await chamar("PUT", { nome, valor });
+          if (r.ok) await carregar();
+          return r.ok ? null : r.erro;
+        }}
+        onRemover={async (nome) => {
+          const r = await chamar("DELETE", { nome });
+          if (r.ok) await carregar();
+          return r.ok ? null : r.erro;
+        }}
+      />
+      {auditoria.length > 0 && (
+        <details className="rounded-xl border border-borda bg-superficie">
+          <summary className="cursor-pointer p-4 text-sm text-texto-2 hover:text-texto">Histórico de alterações nas chaves</summary>
+          <ul className="divide-y divide-borda border-t border-borda text-sm">
+            {auditoria.map((a, i) => (
+              <li key={i} className="flex flex-wrap justify-between gap-2 px-4 py-2.5">
+                <span>
+                  <span className="font-medium">{a.nome}</span> <span className="text-texto-2">{a.acao} por {a.email}</span>
+                </span>
+                <span className="num text-texto-2">
+                  {dataHora(a.criado_em)} · IP {a.ip}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function ListaCaixas({
+  status,
+  desabilitado,
+  onSalvar,
+  onRemover,
+}: {
+  status: StatusSegredo[];
+  desabilitado?: boolean;
+  onSalvar: (nome: string, valor: string) => Promise<string | null>;
+  onRemover: (nome: string) => Promise<string | null>;
+}) {
+  const grupos = [...new Set(CATALOGO_SEGREDOS.map((s) => s.grupo))];
+  return (
+    <div className="flex flex-col gap-6">
+      {grupos.map((g) => (
+        <div key={g}>
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-dourado">{g}</h3>
+          <ul className="divide-y divide-borda rounded-xl border border-borda bg-superficie">
+            {CATALOGO_SEGREDOS.filter((s) => s.grupo === g).map((s) => (
+              <CaixaSegredo
+                key={s.nome}
+                nome={s.nome}
+                rotulo={s.rotulo}
+                ajuda={s.ajuda}
+                status={status.find((x) => x.nome === s.nome)}
+                desabilitado={desabilitado}
+                onSalvar={onSalvar}
+                onRemover={onRemover}
+              />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CaixaSegredo({
+  nome,
+  rotulo,
+  ajuda,
+  status,
+  desabilitado,
+  onSalvar,
+  onRemover,
+}: {
+  nome: string;
+  rotulo: string;
+  ajuda: string;
+  status?: StatusSegredo;
+  desabilitado?: boolean;
+  onSalvar: (nome: string, valor: string) => Promise<string | null>;
+  onRemover: (nome: string) => Promise<string | null>;
+}) {
+  const [valor, setValor] = useState("");
+  const [ver, setVer] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [mensagem, setMensagem] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [confirmarRemocao, setConfirmarRemocao] = useState(false);
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    const limpo = valor.trim();
+    const erroLocal = validarSegredo(nome, limpo);
+    if (erroLocal) return setMensagem({ tipo: "erro", texto: erroLocal });
+    setOcupado(true);
+    const erro = await onSalvar(nome, limpo);
+    setOcupado(false);
+    if (erro) return setMensagem({ tipo: "erro", texto: erro });
+    setValor(""); // apaga da tela assim que salva
+    setVer(false);
+    setMensagem({ tipo: "ok", texto: "Salvo com criptografia." });
+  }
+
+  async function remover() {
+    setOcupado(true);
+    const erro = await onRemover(nome);
+    setOcupado(false);
+    setConfirmarRemocao(false);
+    setMensagem(erro ? { tipo: "erro", texto: erro } : { tipo: "ok", texto: "Removido." });
+  }
+
+  return (
+    <li className="flex flex-col gap-3 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <label htmlFor={`seg-${nome}`} className="font-medium">
+            {rotulo}
+          </label>
+          <p className="text-xs text-texto-2">{ajuda}</p>
+        </div>
+        {status?.configurado ? (
+          <div className="text-right">
+            <Tag tom="ok">Configurado{status.final ? ` · ••••${status.final}` : ""}</Tag>
+            {status.atualizadoEm && (
+              <p className="mt-1 text-[11px] text-texto-2">
+                {dataHora(status.atualizadoEm)} · {status.atualizadoPor}
+              </p>
+            )}
+            {status.origem === "vercel" && <p className="mt-1 text-[11px] text-texto-2">definido na Vercel</p>}
+          </div>
+        ) : (
+          <Tag tom="neutro">Não configurado</Tag>
+        )}
+      </div>
+
+      <form onSubmit={salvar} className="flex flex-wrap gap-2" autoComplete="off">
+        <div className="relative min-w-0 flex-1">
+          <input
+            id={`seg-${nome}`}
+            type={ver ? "text" : "password"}
+            value={valor}
+            onChange={(e) => {
+              setValor(e.target.value);
+              setMensagem(null);
+            }}
+            disabled={desabilitado || ocupado}
+            placeholder={status?.configurado ? "Digite um novo valor para substituir" : "Cole o valor aqui"}
+            autoComplete="new-password"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            data-1p-ignore
+            data-lpignore="true"
+            maxLength={4096}
+            className={`${CAMPO} pr-16`}
+          />
+          {valor && (
+            <button
+              type="button"
+              onClick={() => setVer((v) => !v)}
+              className="absolute top-1/2 right-2 -translate-y-1/2 px-1 text-xs text-texto-2 hover:text-texto"
+            >
+              {ver ? "ocultar" : "mostrar"}
+            </button>
+          )}
+        </div>
+        <button type="submit" disabled={desabilitado || ocupado || !valor} className={BOTAO}>
+          {ocupado ? "Salvando…" : "Salvar"}
+        </button>
+        {status?.origem === "banco" &&
+          (confirmarRemocao ? (
+            <span className="flex gap-2">
+              <button type="button" onClick={remover} disabled={ocupado} className="rounded-lg border border-critico/50 px-3 py-2 text-sm text-critico hover:bg-critico/10">
+                Confirmar remoção
+              </button>
+              <button type="button" onClick={() => setConfirmarRemocao(false)} className="rounded-lg border border-borda px-3 py-2 text-sm text-texto-2">
+                Cancelar
+              </button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setConfirmarRemocao(true)} disabled={desabilitado || ocupado} className="rounded-lg border border-borda px-3 py-2 text-sm text-texto-2 hover:text-critico">
+              Remover
+            </button>
+          ))}
+      </form>
+      {mensagem && <p className={`text-xs ${mensagem.tipo === "ok" ? "text-ok-texto" : "text-critico"}`}>{mensagem.texto}</p>}
+    </li>
+  );
+}
+
+function Login({ onEntrou }: { onEntrou: () => void }) {
+  const sb = supabaseNavegador();
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  return (
+    <form
+      className="flex max-w-sm flex-col gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setOcupado(true);
+        const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha });
+        setOcupado(false);
+        setSenha("");
+        // Mensagem genérica: não revela se o e-mail existe.
+        if (error) return setErro("E-mail ou senha incorretos.");
+        onEntrou();
+      }}
+    >
+      <p className="text-sm text-texto-2">Entre como administrador para ver e alterar as chaves.</p>
+      <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" autoComplete="username" className={CAMPO} />
+      <input type="password" required value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Senha" autoComplete="current-password" className={CAMPO} />
+      {erro && <p className="text-sm text-critico">{erro}</p>}
+      <button type="submit" disabled={ocupado} className={BOTAO}>
+        {ocupado ? "Entrando…" : "Entrar"}
+      </button>
+    </form>
+  );
+}
+
+function Cadastrar2FA({ onPronto, onSair }: { onPronto: () => void; onSair: () => void }) {
+  const sb = supabaseNavegador();
+  const [fator, setFator] = useState<{ id: string; qr: string; segredo: string } | null>(null);
+  const [codigo, setCodigo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      // Remove cadastros antigos não concluídos antes de criar um novo.
+      const { data } = await sb.auth.mfa.listFactors();
+      for (const f of data?.all ?? []) {
+        if (f.status === "unverified") await sb.auth.mfa.unenroll({ factorId: f.id });
+      }
+      const { data: novo, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `BRK ${Date.now()}` });
+      if (error || !novo) return setErro("Não foi possível iniciar a verificação em duas etapas.");
+      setFator({ id: novo.id, qr: novo.totp.qr_code, segredo: novo.totp.secret });
+    })();
+  }, [sb]);
+
+  return (
+    <div className="flex max-w-md flex-col gap-3 text-sm">
+      <p className="font-medium">Ative a verificação em duas etapas (obrigatória para administradores)</p>
+      <p className="text-texto-2">
+        Abra o Google Authenticator, Microsoft Authenticator ou similar, leia o QR code e digite o código de 6 números.
+      </p>
+      {fator && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={fator.qr} alt="QR code da verificação em duas etapas" className="h-48 w-48 rounded-lg bg-white p-2" />
+          <details className="text-xs text-texto-2">
+            <summary className="cursor-pointer">Não consegue ler o QR code?</summary>
+            <p className="num mt-1 break-all">Código manual: {fator.segredo}</p>
+          </details>
+        </>
+      )}
+      <CampoCodigo
+        valor={codigo}
+        onMudar={setCodigo}
+        onEnviar={async () => {
+          if (!fator) return;
+          const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fator.id, code: codigo });
+          setCodigo("");
+          if (error) return setErro("Código incorreto. Tente o próximo código do aplicativo.");
+          onPronto();
+        }}
+      />
+      {erro && <p className="text-critico">{erro}</p>}
+      <button onClick={onSair} className="self-start text-xs text-texto-2 hover:text-texto">
+        Cancelar e sair
+      </button>
+    </div>
+  );
+}
+
+function Codigo2FA({ onPronto, onSair }: { onPronto: () => void; onSair: () => void }) {
+  const sb = supabaseNavegador();
+  const [codigo, setCodigo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <div className="flex max-w-sm flex-col gap-3 text-sm">
+      <p className="text-texto-2">Digite o código de 6 números do seu aplicativo autenticador.</p>
+      <CampoCodigo
+        valor={codigo}
+        onMudar={setCodigo}
+        onEnviar={async () => {
+          const { data } = await sb.auth.mfa.listFactors();
+          const fator = data?.totp?.[0];
+          if (!fator) return setErro("Nenhum autenticador cadastrado.");
+          const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fator.id, code: codigo });
+          setCodigo("");
+          if (error) return setErro("Código incorreto.");
+          onPronto();
+        }}
+      />
+      {erro && <p className="text-critico">{erro}</p>}
+      <button onClick={onSair} className="self-start text-xs text-texto-2 hover:text-texto">
+        Sair
+      </button>
+    </div>
+  );
+}
+
+function CampoCodigo({ valor, onMudar, onEnviar }: { valor: string; onMudar: (v: string) => void; onEnviar: () => Promise<void> }) {
+  const [ocupado, setOcupado] = useState(false);
+  return (
+    <form
+      className="flex gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setOcupado(true);
+        await onEnviar();
+        setOcupado(false);
+      }}
+    >
+      <input
+        inputMode="numeric"
+        pattern="[0-9]{6}"
+        maxLength={6}
+        required
+        value={valor}
+        onChange={(e) => onMudar(e.target.value.replace(/\D/g, ""))}
+        placeholder="000000"
+        autoComplete="one-time-code"
+        className={`${CAMPO} num w-32 text-center tracking-[0.3em]`}
+      />
+      <button type="submit" disabled={ocupado || valor.length !== 6} className={BOTAO}>
+        Confirmar
+      </button>
+    </form>
+  );
+}

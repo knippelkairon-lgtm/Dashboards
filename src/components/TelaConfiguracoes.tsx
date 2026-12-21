@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { porcentagem } from "@/lib/formato";
 import { REGRAS_PADRAO } from "@/lib/regras";
+import { CofreChaves } from "./CofreChaves";
 import { Cabecalho, Tag } from "./ui";
 
-type Status = { sankhya: boolean; supabase: boolean; claude: boolean };
+type Status = { sankhya: boolean; supabase: boolean; claude: boolean; cofre: boolean };
 
-const INTEGRACOES: { chave: keyof Status; nome: string; para: string }[] = [
+const INTEGRACOES: { chave: Exclude<keyof Status, "cofre">; nome: string; para: string }[] = [
   { chave: "sankhya", nome: "Sankhya (API)", para: "Puxar estoque, vendas, fornecedores e custos." },
   { chave: "supabase", nome: "Supabase", para: "Guardar os dados sincronizados, os alertas concluídos e o login." },
   { chave: "claude", nome: "Claude (IA)", para: "Escrever as ações recomendadas do Dash Trade, com análise de risco." },
@@ -42,6 +43,15 @@ export function TelaConfiguracoes() {
   return (
     <div className="mx-auto max-w-4xl">
       <Cabecalho titulo="Configurações" subtitulo="Integrações, regras de cálculo e o que ainda falta." />
+
+      <section className="mb-10">
+        <h2 className="mb-1 text-lg font-medium">🔒 Chaves e acessos</h2>
+        <p className="mb-4 text-sm text-texto-2">
+          As chaves são guardadas criptografadas e nunca voltam a aparecer na tela, nem para o administrador.
+          Só administradores com verificação em duas etapas podem alterá-las, e toda alteração fica registrada.
+        </p>
+        <CofreChaves />
+      </section>
 
       <section className="mb-8">
         <h2 className="mb-3 text-lg font-medium">Integrações</h2>

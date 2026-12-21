@@ -19,14 +19,6 @@ export interface PainelTrade {
   alertas: AlertaTrade[];
 }
 
-export function integracaoConfigurada() {
-  return {
-    sankhya: Boolean(process.env.SANKHYA_URL && process.env.SANKHYA_TOKEN),
-    supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY),
-    claude: Boolean(process.env.ANTHROPIC_API_KEY),
-  };
-}
-
 export async function obterPainelCompras(): Promise<PainelCompras> {
   // TODO (fase Sankhya): ler itens sincronizados do Supabase em vez dos exemplos.
   return {
