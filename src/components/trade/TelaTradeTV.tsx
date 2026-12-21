@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
-import { hora } from "@/lib/formato";
+import { hora, moedaCurta } from "@/lib/formato";
 import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
 import { Logo } from "../Logo";
@@ -15,6 +15,7 @@ import { usePainel } from "../usePainel";
  * Tamanhos usam o menor entre altura e largura da tela, então nada se sobrepõe em nenhuma TV.
  */
 const MAXIMO_NA_TELA = 6;
+const COLUNAS = "grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,6fr)]";
 
 const TOM: Record<Gravidade, Tom> = { critico: "critico", alto: "serio", medio: "aviso" };
 const NOME: Record<Gravidade, string> = { critico: "Crítico", alto: "Alto", medio: "Médio" };
@@ -46,25 +47,93 @@ function Relogio() {
   );
 }
 
+/**
+ * Gráfico de queda: vendas das últimas 8 semanas em barras.
+ * Linha tracejada = ritmo de antes (média das 4 primeiras semanas).
+ * Barras que ficaram bem abaixo desse ritmo aparecem em vermelho.
+ */
+function GraficoQueda({ semanas }: { semanas: number[] }) {
+  const n = semanas.length;
+  const antes = semanas.slice(0, Math.min(4, n)).reduce((s, v) => s + v, 0) / Math.max(1, Math.min(4, n));
+  const max = Math.max(1, antes, ...semanas);
+  const L = 100;
+  const A = 40;
+  const passo = L / n;
+  const larg = passo * 0.62;
+  const yAntes = A - (antes / max) * A;
+  return (
+    <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="block h-full w-full" aria-hidden>
+      {semanas.map((v, i) => {
+        const h = Math.max(0.8, (v / max) * A);
+        const caiu = v < antes * 0.8;
+        return (
+          <rect
+            key={i}
+            x={i * passo + (passo - larg) / 2}
+            y={A - h}
+            width={larg}
+            height={h}
+            fill={caiu ? "var(--critico)" : "var(--texto-2)"}
+            opacity={caiu ? 1 : 0.45}
+          />
+        );
+      })}
+      <line x1={0} x2={L} y1={yAntes} y2={yAntes} stroke="var(--texto)" strokeWidth={0.6} strokeDasharray="2 1.5" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function Queda({ alerta }: { alerta: AlertaTrade }) {
+  const p = alerta.produto;
+  const pct = Math.round(p.variacaoVendas * 100);
+  const semanas = p.vendasSemanais;
+  const ultima = semanas[semanas.length - 1] ?? 0;
+  return (
+    <div className="flex min-w-0 items-center gap-[1.4vw]">
+      <div className="shrink-0 text-right">
+        <p className="numero-grande text-critico" style={{ fontSize: "min(5.4vh, 3.2vw)" }}>
+          {pct <= -100 ? "Zero" : `${pct}%`}
+        </p>
+        <p className="text-texto-2" style={{ fontSize: T.pequeno }}>
+          {pct <= -100 ? "vendas" : p.periodoVariacao === "mes" ? "no mês" : "na semana"}
+        </p>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-[0.4vh]">
+        <div style={{ height: "min(6vh, 3.6vw)" }}>
+          <GraficoQueda semanas={semanas} />
+        </div>
+        <p className="truncate text-texto-2" style={{ fontSize: T.pequeno }}>
+          {ultima === 0 ? "Nenhuma venda na última semana" : `${ultima} vendidas na última semana`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function Linha({ alerta }: { alerta: AlertaTrade }) {
   const tom = TOM[alerta.gravidade];
   return (
-    <li className="relative grid min-h-0 grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-center gap-[4vw] border-t border-borda pl-[1.6vw]">
+    <li className={`relative grid min-h-0 ${COLUNAS} items-center gap-[3vw] border-t border-borda pl-[1.6vw]`}>
       <span aria-hidden className="absolute top-[18%] bottom-[18%] left-0 w-[5px]" style={{ background: corTom(tom) }} />
 
       <div className="min-w-0">
         <p className="truncate font-medium leading-tight" style={{ fontSize: T.nome }}>
           {alerta.produto.nome}
         </p>
-        <p className="mt-[0.5vh] flex min-w-0 items-center gap-[0.8vw] truncate" style={{ fontSize: T.apoio }}>
-          <span style={{ fontSize: T.apoio }}>
-            <Tag tom={tom}>
-              <span style={{ fontSize: T.apoio }}>{NOME[alerta.gravidade]}</span>
-            </Tag>
-          </span>
-          <span className="truncate text-texto-2">{alerta.problema}</span>
+        <p className="mt-[0.5vh] flex min-w-0 items-center gap-[0.8vw]" style={{ fontSize: T.apoio }}>
+          <Tag tom={tom}>
+            <span style={{ fontSize: T.apoio }}>{NOME[alerta.gravidade]}</span>
+          </Tag>
+          <span className="truncate text-texto-2">{moedaCurta(alerta.valorParado)} parados</span>
         </p>
+        {alerta.produto.diasSemVenda >= 7 && (
+          <p className="truncate text-critico" style={{ fontSize: T.pequeno }}>
+            Sem venda há {alerta.produto.diasSemVenda} dias
+          </p>
+        )}
       </div>
+
+      <Queda alerta={alerta} />
 
       <div className="min-w-0">
         <p className="line-clamp-2 leading-snug" style={{ fontSize: T.acao }}>
@@ -110,10 +179,11 @@ export function TelaTradeTV() {
       </header>
 
       <div
-        className="grid grid-cols-[minmax(0,4fr)_minmax(0,7fr)] gap-[4vw] pb-[1.2vh] pl-[1.6vw] text-texto-2"
+        className={`grid ${COLUNAS} gap-[3vw] pb-[1.2vh] pl-[1.6vw] text-texto-2`}
         style={{ fontSize: T.pequeno }}
       >
         <span>Produto parado ou vendendo menos</span>
+        <span>Queda nas vendas, últimas 8 semanas (tracejado = ritmo de antes)</span>
         <span className="text-dourado">O que fazer</span>
       </div>
 
