@@ -4,47 +4,41 @@ import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 
 const ITENS = [
-  { href: "/compras", rotulo: "Assistente de Compras", icone: "🛒" },
-  { href: "/trade", rotulo: "Dash Trade", icone: "📈" },
-  { href: "/relatorios", rotulo: "Relatórios", icone: "📋" },
-  { href: "/configuracoes", rotulo: "Configurações", icone: "⚙️" },
+  { href: "/compras", rotulo: "Assistente de Compras" },
+  { href: "/trade", rotulo: "Dash Trade" },
+  { href: "/relatorios", rotulo: "Relatórios" },
+  { href: "/configuracoes", rotulo: "Configurações" },
 ];
 
 export function Menu() {
   const caminho = usePathname();
   return (
-    <aside className="nao-imprimir flex w-full shrink-0 flex-col gap-6 border-b border-borda bg-superficie p-4 md:h-screen md:w-64 md:border-r md:border-b-0 md:sticky md:top-0">
-      <div className="flex items-center gap-3 px-2 pt-2">
-        <Logo altura={30} />
-      </div>
-      <nav className="flex gap-1 overflow-x-auto md:flex-col">
+    <aside className="nao-imprimir flex w-full shrink-0 flex-col gap-8 border-b border-borda px-5 py-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 md:py-8">
+      <Link href="/compras" aria-label="Início" className="self-start">
+        <Logo altura={26} />
+      </Link>
+      <nav className="flex gap-5 overflow-x-auto md:flex-col md:gap-0.5">
         {ITENS.map((i) => {
           const ativo = caminho.startsWith(i.href);
           return (
             <Link
               key={i.href}
               href={i.href}
-              className={`flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                ativo
-                  ? "bg-dourado/15 font-medium text-dourado"
-                  : "text-texto-2 hover:bg-superficie-2 hover:text-texto"
+              aria-current={ativo ? "page" : undefined}
+              className={`relative whitespace-nowrap py-2 text-[15px] transition-colors md:pl-3 ${
+                ativo ? "text-texto" : "text-texto-2 hover:text-texto"
               }`}
             >
-              <span aria-hidden>{i.icone}</span>
+              {ativo && <span aria-hidden className="absolute top-2 bottom-2 left-0 hidden w-[2px] bg-dourado md:block" />}
               {i.rotulo}
             </Link>
           );
         })}
       </nav>
-      <div className="mt-auto hidden flex-col gap-2 md:flex">
-        <Link
-          href="/tv"
-          target="_blank"
-          className="rounded-lg border border-dourado/40 px-3 py-2.5 text-center text-sm text-dourado hover:bg-dourado/10"
-        >
-          📺 Abrir Dash Trade no modo TV
+      <div className="mt-auto hidden flex-col gap-3 md:flex">
+        <Link href="/tv" target="_blank" className="text-sm text-texto-2 underline-offset-4 hover:text-dourado hover:underline">
+          Abrir Dash Trade na TV
         </Link>
-        <p className="px-2 text-xs text-texto-2">BRK · Sistema interno</p>
       </div>
     </aside>
   );

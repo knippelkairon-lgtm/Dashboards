@@ -6,7 +6,7 @@ import { concluirAlerta, idsOcultos, historicoCompleto, marcarVistos, useRegistr
 import { ROTULO_URGENCIA } from "@/lib/regras";
 import { doMesAtual, mediaHoras } from "@/lib/sla";
 import { ESTOQUES_COMPRAS, NOMES_ESTOQUE, type TipoEstoque } from "@/lib/tipos";
-import { Cabecalho, Filtros, Kpi, Vazio } from "../ui";
+import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
 import { usePainel } from "../usePainel";
 import { LinhaCompra } from "./LinhaCompra";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
@@ -57,19 +57,21 @@ export function TelaCompras() {
         onAtualizar={atualizar}
       />
 
-      <section className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi rotulo="Alertas urgentes" valor={inteiro(kpis.urgentes)} tom={kpis.urgentes > 0 ? "critico" : undefined} detalhe="Comprar hoje" />
-        <Kpi rotulo="Itens em alerta" valor={inteiro(kpis.total)} detalhe="Urgente + atenção + monitorar" />
-        <Kpi rotulo="Tempo médio de resposta" valor={duracao(kpis.tempoMedio)} detalhe="Do alerta até concluir, no mês" />
-        <Kpi rotulo="Concluídos no mês" valor={inteiro(kpis.concluidosMes)} />
-      </section>
+      <Indicadores
+        itens={[
+          { rotulo: "Comprar hoje", valor: inteiro(kpis.urgentes), tom: kpis.urgentes > 0 ? "critico" : undefined },
+          { rotulo: "Itens em alerta", valor: inteiro(kpis.total) },
+          { rotulo: "Tempo médio de resposta", valor: duracao(kpis.tempoMedio), detalhe: "No mês" },
+          { rotulo: "Concluídos no mês", valor: inteiro(kpis.concluidosMes) },
+        ]}
+      />
 
       <Filtros opcoes={opcoesFiltro} valor={filtro} onMudar={setFiltro} />
 
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
-      {!erro && dados && visiveis.length === 0 && <Vazio>Nada para comprar agora. ✓</Vazio>}
+      {!erro && dados && visiveis.length === 0 && <Vazio>Nada para comprar agora.</Vazio>}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="border-t border-borda">
         {visiveis.map((a) => (
           <LinhaCompra
             key={a.id}

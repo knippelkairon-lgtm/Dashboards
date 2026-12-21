@@ -1,6 +1,5 @@
 "use client";
 import { dataCurta, inteiro, moeda, somarDias } from "@/lib/formato";
-import { ROTULO_URGENCIA } from "@/lib/regras";
 import { NOMES_ESTOQUE, type AlertaCompra, type Urgencia } from "@/lib/tipos";
 import { BotaoConcluir, Tag, corTom, type Tom } from "../ui";
 
@@ -10,10 +9,16 @@ const TOM_URGENCIA: Record<Urgencia, Tom> = {
   monitorar: "aviso",
 };
 
+const NOME_URGENCIA: Record<Urgencia, string> = {
+  urgente: "Urgente",
+  atencao: "Atenção",
+  monitorar: "Monitorar",
+};
+
 function prazoCompra(dias: number): string {
-  if (dias < 0) return `Atrasado ${Math.abs(dias)} ${Math.abs(dias) === 1 ? "dia" : "dias"} — comprar hoje`;
+  if (dias < 0) return `Prazo de compra passou há ${Math.abs(dias)} ${Math.abs(dias) === 1 ? "dia" : "dias"}`;
   if (dias === 0) return "Comprar hoje";
-  return `Comprar até ${dataCurta(somarDias(dias))} (em ${dias} ${dias === 1 ? "dia" : "dias"})`;
+  return `Comprar até ${dataCurta(somarDias(dias))}`;
 }
 
 export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onConcluir: (texto: string) => void }) {
@@ -22,71 +27,75 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
   const pm = alerta.pedidoMinimo;
 
   return (
-    <li
-      className="flex flex-col gap-4 rounded-xl border border-borda bg-superficie p-4 md:flex-row md:items-center md:p-5"
-      style={{ borderLeft: `4px solid ${corTom(tom)}` }}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Tag tom={tom}>{ROTULO_URGENCIA[urgencia]}</Tag>
-          <h2 className="font-medium">{item.nome}</h2>
+    <li className="relative grid gap-4 border-b border-borda py-5 pl-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+      <span aria-hidden className="absolute top-5 bottom-5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
+
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 className="text-lg font-medium">{item.nome}</h2>
+          <Tag tom={tom}>{NOME_URGENCIA[urgencia]}</Tag>
         </div>
         <p className="text-sm text-texto-2">
-          {NOMES_ESTOQUE[item.estoque]} · {item.fornecedor.nome}
+          {NOMES_ESTOQUE[item.estoque]}, fornecedor {item.fornecedor.nome}
         </p>
-        <div className="num flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <span>
-            <span className="text-texto-2">Acaba em </span>
-            <strong>{alerta.diasAteAcabar} dias</strong>
-          </span>
-          <span>
-            <span className="text-texto-2">Fornecedor entrega em </span>
-            <strong>{item.fornecedor.prazoEntregaDias} dias</strong>
-          </span>
-          <span>
-            <span className="text-texto-2">Estoque: </span>
-            {inteiro(item.quantidade)} {item.unidade}
-          </span>
-        </div>
-        <p className="text-sm font-medium" style={{ color: corTom(tom) }}>
+
+        <dl className="num mt-2 grid max-w-xl grid-cols-3 gap-4 text-sm">
+          <div>
+            <dt className="text-[13px] text-texto-2">Acaba em</dt>
+            <dd className="text-base font-medium">{alerta.diasAteAcabar} dias</dd>
+          </div>
+          <div>
+            <dt className="text-[13px] text-texto-2">Entrega do fornecedor</dt>
+            <dd className="text-base font-medium">{item.fornecedor.prazoEntregaDias} dias</dd>
+          </div>
+          <div>
+            <dt className="text-[13px] text-texto-2">Em estoque</dt>
+            <dd className="text-base font-medium">
+              {inteiro(item.quantidade)} {item.unidade}
+            </dd>
+          </div>
+        </dl>
+
+        <p className="mt-1 text-sm font-medium" style={{ color: corTom(tom) }}>
           {prazoCompra(alerta.diasAteComprar)}
         </p>
 
         {pm && (
-          <div className="mt-1 rounded-lg border border-borda bg-superficie-2 p-3 text-sm">
-            <p className="font-medium">
-              ⚠ Pedido mínimo do fornecedor: {inteiro(pm.minimo)} {item.unidade}
+          <div className="mt-2 max-w-2xl border-l border-borda pl-4 text-sm">
+            <p>
+              Pedido mínimo do fornecedor: {inteiro(pm.minimo)} {item.unidade}.
             </p>
             {pm.fechaMinimo ? (
-              <p className="mt-1 text-texto-2">
-                Junte no mesmo pedido:{" "}
+              <p className="mt-0.5 text-texto-2">
+                Para fechar o mínimo, junte no mesmo pedido:{" "}
                 {pm.agrupar.map((g, i) => (
                   <span key={g.codigo} className="text-texto">
-                    {i > 0 && ", "}
-                    {inteiro(g.quantidade)} {g.nome} (acaba em {g.diasAteAcabar} dias)
+                    {i > 0 && "; "}
+                    {inteiro(g.quantidade)} de {g.nome}, que acaba em {g.diasAteAcabar} dias
                   </span>
                 ))}
                 .
               </p>
             ) : (
-              <p className="mt-1 text-texto-2">
-                Nada deste fornecedor para juntar. Se comprar o mínimo, sobram{" "}
+              <p className="mt-0.5 text-texto-2">
+                Nada deste fornecedor para juntar. Comprando o mínimo, sobram{" "}
                 <span className="text-texto">
                   {inteiro(pm.sobraUnidades)} {item.unidade}
                 </span>{" "}
-                (dá para {inteiro(pm.diasCobertura)} dias) e ficam{" "}
-                <span className="text-texto">{moeda(pm.valorParado)}</span> parados.
+                ({inteiro(pm.diasCobertura)} dias de estoque) e{" "}
+                <span className="text-texto">{moeda(pm.valorParado)}</span> ficam parados.
               </p>
             )}
           </div>
         )}
       </div>
 
-      <div className="flex shrink-0 flex-row items-center justify-between gap-4 md:flex-col md:items-end">
-        <div className="text-right">
-          <p className="text-xs text-texto-2">Sugestão de compra</p>
-          <p className="num text-xl font-semibold">
-            {inteiro(alerta.quantidadeSugerida)} <span className="text-sm font-normal text-texto-2">{item.unidade}</span>
+      <div className="flex items-center justify-between gap-6 md:flex-col md:items-end">
+        <div className="md:text-right">
+          <p className="text-[13px] text-texto-2">Sugestão de compra</p>
+          <p className="numero-grande text-3xl">
+            {inteiro(alerta.quantidadeSugerida)}
+            <span className="ml-1 text-base font-normal text-texto-2">{item.unidade}</span>
           </p>
         </div>
         <BotaoConcluir onConfirmar={onConcluir} exemploTexto={`Ex.: pedido de ${inteiro(alerta.quantidadeSugerida)} ${item.unidade}`} />

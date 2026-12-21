@@ -19,9 +19,9 @@ interface Auditoria {
 }
 
 const CAMPO =
-  "w-full rounded-lg border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado disabled:opacity-50";
+  "w-full rounded border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado disabled:opacity-50";
 const BOTAO =
-  "rounded-lg border border-dourado/50 bg-dourado/10 px-4 py-2 text-sm font-medium text-dourado hover:bg-dourado/20 disabled:opacity-50";
+  "rounded bg-texto px-4 py-2 text-sm font-medium text-fundo hover:bg-white disabled:opacity-40";
 
 export function CofreChaves() {
   if (!supabaseNavegadorDisponivel()) return <CofreIndisponivel />;
@@ -135,7 +135,7 @@ function Cofre() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
         <span className="text-texto-2">
-          Administrador: <span className="text-texto">{email}</span> · verificação em duas etapas ativa
+          Conectado como <span className="text-texto">{email}</span>, com verificação em duas etapas
         </span>
         <button onClick={sair} className="rounded-lg border border-borda px-3 py-1.5 text-texto-2 hover:text-texto">
           Sair
@@ -156,16 +156,16 @@ function Cofre() {
         }}
       />
       {auditoria.length > 0 && (
-        <details className="rounded-xl border border-borda bg-superficie">
-          <summary className="cursor-pointer p-4 text-sm text-texto-2 hover:text-texto">Histórico de alterações nas chaves</summary>
+        <details className="border-t border-borda">
+          <summary className="cursor-pointer py-4 text-sm text-texto-2 hover:text-texto">Histórico de alterações nas chaves</summary>
           <ul className="divide-y divide-borda border-t border-borda text-sm">
             {auditoria.map((a, i) => (
-              <li key={i} className="flex flex-wrap justify-between gap-2 px-4 py-2.5">
+              <li key={i} className="flex flex-wrap justify-between gap-2 py-2.5">
                 <span>
                   <span className="font-medium">{a.nome}</span> <span className="text-texto-2">{a.acao} por {a.email}</span>
                 </span>
                 <span className="num text-texto-2">
-                  {dataHora(a.criado_em)} · IP {a.ip}
+                  {dataHora(a.criado_em)}, IP {a.ip}
                 </span>
               </li>
             ))}
@@ -192,8 +192,8 @@ function ListaCaixas({
     <div className="flex flex-col gap-6">
       {grupos.map((g) => (
         <div key={g}>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-dourado">{g}</h3>
-          <ul className="divide-y divide-borda rounded-xl border border-borda bg-superficie">
+          <h3 className="titulo mb-2 text-xl">{g}</h3>
+          <ul className="divide-y divide-borda border-y border-borda">
             {CATALOGO_SEGREDOS.filter((s) => s.grupo === g).map((s) => (
               <CaixaSegredo
                 key={s.nome}
@@ -259,7 +259,7 @@ function CaixaSegredo({
   }
 
   return (
-    <li className="flex flex-col gap-3 p-4">
+    <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <label htmlFor={`seg-${nome}`} className="font-medium">
@@ -269,10 +269,10 @@ function CaixaSegredo({
         </div>
         {status?.configurado ? (
           <div className="text-right">
-            <Tag tom="ok">Configurado{status.final ? ` · ••••${status.final}` : ""}</Tag>
+            <Tag tom="ok">{status.final ? `Configurado, termina em ${status.final}` : "Configurado"}</Tag>
             {status.atualizadoEm && (
               <p className="mt-1 text-[11px] text-texto-2">
-                {dataHora(status.atualizadoEm)} · {status.atualizadoPor}
+                {dataHora(status.atualizadoEm)}, por {status.atualizadoPor}
               </p>
             )}
             {status.origem === "vercel" && <p className="mt-1 text-[11px] text-texto-2">definido na Vercel</p>}

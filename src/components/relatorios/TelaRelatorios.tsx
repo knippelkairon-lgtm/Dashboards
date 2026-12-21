@@ -4,7 +4,7 @@ import { dataHora, duracao, inteiro } from "@/lib/formato";
 import { historicoCompleto, useRegistros } from "@/lib/registro";
 import { horasResposta, mediaHoras } from "@/lib/sla";
 import type { RegistroAcao } from "@/lib/tipos";
-import { Cabecalho, Filtros, Kpi, Vazio } from "../ui";
+import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
 
 type Periodo = "mes" | "mes_passado" | "7d" | "30d" | "personalizado";
 type Tela = "todas" | RegistroAcao["tela"];
@@ -95,15 +95,15 @@ export function TelaRelatorios() {
         <div className="flex gap-2">
           <button
             onClick={() => exportarCSV(linhas)}
-            className="rounded-lg border border-borda bg-superficie px-3 py-2 text-sm hover:border-dourado/60 hover:text-dourado"
+            className="rounded border border-borda px-3 py-2 text-sm hover:border-texto-2"
           >
-            ⬇ Exportar Excel (CSV)
+            Exportar para Excel
           </button>
           <button
             onClick={() => window.print()}
-            className="rounded-lg border border-borda bg-superficie px-3 py-2 text-sm hover:border-dourado/60 hover:text-dourado"
+            className="rounded border border-borda px-3 py-2 text-sm hover:border-texto-2"
           >
-            🖨 Imprimir / PDF
+            Imprimir ou salvar PDF
           </button>
         </div>
       </div>
@@ -131,42 +131,41 @@ export function TelaRelatorios() {
         ]}
       />
 
-      <section className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi rotulo="Alertas concluídos" valor={inteiro(linhas.length)} />
-        <Kpi rotulo="Tempo médio de resposta" valor={duracao(mediaHoras(linhas))} />
-        <Kpi rotulo="Tempo médio (urgentes)" valor={duracao(mediaHoras(urgentes))} detalhe="Urgente / Crítico" />
-        <Kpi
-          rotulo="Resolvidos em até 24 h"
-          valor={linhas.length ? `${Math.round((ate24h / linhas.length) * 100)}%` : "—"}
-        />
-      </section>
+      <Indicadores
+        itens={[
+          { rotulo: "Tempo médio de resposta", valor: duracao(mediaHoras(linhas)) },
+          { rotulo: "Nos urgentes e críticos", valor: duracao(mediaHoras(urgentes)) },
+          { rotulo: "Resolvidos em até 24 h", valor: linhas.length ? `${Math.round((ate24h / linhas.length) * 100)}%` : "—" },
+          { rotulo: "Alertas concluídos", valor: inteiro(linhas.length) },
+        ]}
+      />
 
       {linhas.length === 0 ? (
         <Vazio>Nenhum alerta concluído nesse período.</Vazio>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-borda">
+        <div className="overflow-x-auto border-t border-borda">
           <table className="w-full min-w-[800px] text-left text-sm">
-            <thead className="bg-superficie-2 text-texto-2">
+            <thead className="text-[13px] text-texto-2">
               <tr>
-                <th className="px-4 py-3 font-medium">Concluído em</th>
-                <th className="px-4 py-3 font-medium">Tela</th>
-                <th className="px-4 py-3 font-medium">Alerta</th>
-                <th className="px-4 py-3 font-medium">Urgência</th>
-                <th className="px-4 py-3 font-medium">O que foi feito</th>
-                <th className="px-4 py-3 font-medium">Quem</th>
-                <th className="px-4 py-3 text-right font-medium">Tempo de resposta</th>
+                <th className="px-3 py-3 font-medium">Concluído em</th>
+                <th className="px-3 py-3 font-medium">Tela</th>
+                <th className="px-3 py-3 font-medium">Alerta</th>
+                <th className="px-3 py-3 font-medium">Urgência</th>
+                <th className="px-3 py-3 font-medium">O que foi feito</th>
+                <th className="px-3 py-3 font-medium">Quem</th>
+                <th className="px-3 py-3 text-right font-medium">Tempo de resposta</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-borda bg-superficie">
+            <tbody className="divide-y divide-borda border-t border-borda">
               {linhas.map((r) => (
                 <tr key={r.id}>
-                  <td className="num whitespace-nowrap px-4 py-3">{dataHora(r.concluidoEm)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-texto-2">{r.tela === "compras" ? "Compras" : "Trade"}</td>
-                  <td className="px-4 py-3 font-medium">{r.titulo}</td>
-                  <td className="px-4 py-3 text-texto-2">{r.urgencia}</td>
-                  <td className="px-4 py-3">{r.oQueFoiFeito}</td>
-                  <td className="px-4 py-3 text-texto-2">{r.usuario}</td>
-                  <td className="num whitespace-nowrap px-4 py-3 text-right">{duracao(horasResposta(r))}</td>
+                  <td className="num whitespace-nowrap px-3 py-3">{dataHora(r.concluidoEm)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-texto-2">{r.tela === "compras" ? "Compras" : "Trade"}</td>
+                  <td className="px-3 py-3 font-medium">{r.titulo}</td>
+                  <td className="px-3 py-3 text-texto-2">{r.urgencia.charAt(0) + r.urgencia.slice(1).toLowerCase()}</td>
+                  <td className="px-3 py-3">{r.oQueFoiFeito}</td>
+                  <td className="px-3 py-3 text-texto-2">{r.usuario}</td>
+                  <td className="num whitespace-nowrap px-3 py-3 text-right">{duracao(horasResposta(r))}</td>
                 </tr>
               ))}
             </tbody>

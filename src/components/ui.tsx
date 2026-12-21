@@ -12,34 +12,39 @@ const COR_TOM: Record<Tom, string> = {
   neutro: "var(--texto-2)",
 };
 
-const ICONE_TOM: Record<Tom, string> = {
-  critico: "▲",
-  serio: "◆",
-  aviso: "●",
-  ok: "✓",
-  neutro: "•",
+/** Formas diferentes por nível: a cor nunca carrega o significado sozinha. */
+const FORMA_TOM: Record<Tom, string> = {
+  critico: "rounded-none rotate-45",
+  serio: "rounded-none",
+  aviso: "rounded-full",
+  ok: "rounded-full",
+  neutro: "rounded-full opacity-60",
 };
 
 export function corTom(t: Tom) {
   return COR_TOM[t];
 }
 
-/** Etiqueta de status: sempre cor + ícone + texto (nunca só a cor). */
+/** Status: marcador + palavra. */
 export function Tag({ tom, children, grande }: { tom: Tom; children: React.ReactNode; grande?: boolean }) {
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md font-semibold tracking-wide ${
-        grande ? "px-3 py-1.5 text-sm" : "px-2 py-1 text-[11px]"
-      }`}
-      style={{
-        color: COR_TOM[tom],
-        background: `color-mix(in srgb, ${COR_TOM[tom]} 14%, transparent)`,
-        border: `1px solid color-mix(in srgb, ${COR_TOM[tom]} 40%, transparent)`,
-      }}
-    >
-      <span aria-hidden>{ICONE_TOM[tom]}</span>
-      {children}
+    <span className={`inline-flex shrink-0 items-center gap-2 font-medium ${grande ? "text-base" : "text-[13px]"}`}>
+      <span
+        aria-hidden
+        className={`inline-block ${grande ? "h-2.5 w-2.5" : "h-2 w-2"} ${FORMA_TOM[tom]}`}
+        style={{ background: COR_TOM[tom] }}
+      />
+      <span style={{ color: tom === "neutro" ? "var(--texto-2)" : COR_TOM[tom] }}>{children}</span>
     </span>
+  );
+}
+
+export function IconeAtualizar({ className = "" }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" className={`h-3.5 w-3.5 ${className}`} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
+      <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
+      <path d="M13.5 2.5v3h-3" />
+    </svg>
   );
 }
 
@@ -52,6 +57,7 @@ export function Cabecalho({
   onAtualizar,
   grande,
   extra,
+  direita,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -61,68 +67,70 @@ export function Cabecalho({
   onAtualizar?: () => void;
   grande?: boolean;
   extra?: React.ReactNode;
+  direita?: React.ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="flex items-center gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-borda pb-6">
+      <div className="flex items-end gap-6">
         {extra}
         <div>
-          <h1 className={`font-semibold tracking-tight ${grande ? "text-4xl" : "text-2xl md:text-3xl"}`}>{titulo}</h1>
-          {subtitulo && <p className={`mt-1 text-texto-2 ${grande ? "text-lg" : "text-sm"}`}>{subtitulo}</p>}
+          <h1 className={grande ? "text-6xl" : "text-4xl md:text-5xl"}>{titulo}</h1>
+          {subtitulo && <p className={`mt-2 max-w-xl text-texto-2 ${grande ? "text-lg" : "text-[15px]"}`}>{subtitulo}</p>}
         </div>
       </div>
-      <div className="nao-imprimir flex flex-wrap items-center gap-3">
+      <div className="nao-imprimir flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-texto-2">
         {fonte === "exemplo" && (
-          <span className="rounded-md border border-aviso/40 bg-aviso/10 px-2.5 py-1 text-xs text-aviso">
-            ● Dados de exemplo
+          <span className="flex items-center gap-2 text-aviso">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-aviso" />
+            Dados de exemplo
           </span>
         )}
-        {atualizadoEm && (
-          <span className={`text-texto-2 ${grande ? "text-base" : "text-xs"}`}>
-            Atualizado às {hora(atualizadoEm)}
-          </span>
-        )}
+        {atualizadoEm && <span className={grande ? "text-base" : ""}>Atualizado às {hora(atualizadoEm)}</span>}
         {onAtualizar && (
           <button
             onClick={onAtualizar}
             disabled={carregando}
-            className="rounded-lg border border-borda bg-superficie px-3 py-2 text-sm hover:border-dourado/60 hover:text-dourado disabled:opacity-50"
+            className="flex items-center gap-1.5 text-texto hover:text-dourado disabled:opacity-50"
           >
-            {carregando ? "Atualizando…" : "↻ Atualizar agora"}
+            <IconeAtualizar className={carregando ? "animate-spin" : ""} />
+            {carregando ? "Atualizando" : "Atualizar"}
           </button>
         )}
+        {direita}
       </div>
     </header>
   );
 }
 
-export function Kpi({
-  rotulo,
-  valor,
-  detalhe,
-  tom,
+/** Faixa de indicadores: números grandes separados por linhas finas, sem caixas. */
+export function Indicadores({
+  itens,
   grande,
 }: {
-  rotulo: string;
-  valor: string;
-  detalhe?: string;
-  tom?: Tom;
+  itens: { rotulo: string; valor: string; detalhe?: string; tom?: Tom }[];
   grande?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-borda bg-superficie p-4 md:p-5">
-      <p className={`text-texto-2 ${grande ? "text-base" : "text-sm"}`}>{rotulo}</p>
-      <p
-        className={`num mt-1 font-semibold tracking-tight ${grande ? "text-5xl" : "text-3xl"}`}
-        style={tom ? { color: COR_TOM[tom] } : undefined}
-      >
-        {valor}
-      </p>
-      {detalhe && <p className="mt-1 text-xs text-texto-2">{detalhe}</p>}
-    </div>
+    <section
+      className={`mb-10 grid grid-cols-2 gap-y-6 ${itens.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"} lg:divide-x lg:divide-borda`}
+    >
+      {itens.map((k, i) => (
+        <div key={k.rotulo} className={`${i > 0 ? "lg:pl-6" : ""} pr-4`}>
+          <p
+            className={`numero-grande ${grande ? "text-7xl" : "text-5xl"}`}
+            style={k.tom ? { color: COR_TOM[k.tom] } : undefined}
+          >
+            {k.valor}
+          </p>
+          <p className={`mt-2 ${grande ? "text-lg" : "text-sm"}`}>{k.rotulo}</p>
+          {k.detalhe && <p className="text-[13px] text-texto-2">{k.detalhe}</p>}
+        </div>
+      ))}
+    </section>
   );
 }
 
+/** Abas de filtro: sublinhado discreto, sem pílulas. */
 export function Filtros<T extends string>({
   opcoes,
   valor,
@@ -133,28 +141,29 @@ export function Filtros<T extends string>({
   onMudar: (v: T) => void;
 }) {
   return (
-    <div className="nao-imprimir mb-4 flex flex-wrap gap-2" role="tablist">
-      {opcoes.map((o) => (
-        <button
-          key={o.valor}
-          role="tab"
-          aria-selected={valor === o.valor}
-          onClick={() => onMudar(o.valor)}
-          className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
-            valor === o.valor
-              ? "border-dourado bg-dourado/15 text-dourado"
-              : "border-borda text-texto-2 hover:text-texto"
-          }`}
-        >
-          {o.rotulo}
-          {o.quantidade !== undefined && <span className="num ml-1.5 opacity-70">{o.quantidade}</span>}
-        </button>
-      ))}
+    <div className="nao-imprimir mb-4 flex flex-wrap gap-x-6 gap-y-2" role="tablist">
+      {opcoes.map((o) => {
+        const ativo = valor === o.valor;
+        return (
+          <button
+            key={o.valor}
+            role="tab"
+            aria-selected={ativo}
+            onClick={() => onMudar(o.valor)}
+            className={`border-b-2 pb-1.5 text-sm transition-colors ${
+              ativo ? "border-dourado text-texto" : "border-transparent text-texto-2 hover:text-texto"
+            }`}
+          >
+            {o.rotulo}
+            {o.quantidade !== undefined && <span className="num ml-1.5 text-texto-2">{o.quantidade}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-/** Botão "Concluído": pergunta o que foi feito antes de registrar. */
+/** Botão "Concluir": pergunta o que foi feito antes de registrar. */
 export function BotaoConcluir({
   onConfirmar,
   exemploTexto,
@@ -171,11 +180,11 @@ export function BotaoConcluir({
     return (
       <button
         onClick={() => setAberto(true)}
-        className={`shrink-0 rounded-lg bg-ok/15 font-medium text-ok-texto ring-1 ring-ok/40 hover:bg-ok/25 ${
+        className={`shrink-0 rounded border border-borda font-medium text-texto hover:border-ok hover:text-ok-texto ${
           grande ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"
         }`}
       >
-        ✓ Concluído
+        Concluir
       </button>
     );
   }
@@ -187,7 +196,7 @@ export function BotaoConcluir({
         onConfirmar(texto.trim() || "Concluído sem observação");
       }}
     >
-      <label className="text-xs text-texto-2" htmlFor="o-que-foi-feito">
+      <label className="text-[13px] text-texto-2" htmlFor="o-que-foi-feito">
         O que foi feito?
       </label>
       <input
@@ -196,16 +205,16 @@ export function BotaoConcluir({
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         placeholder={exemploTexto}
-        className="rounded-lg border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado"
+        className="rounded border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado"
       />
       <div className="flex gap-2">
-        <button type="submit" className="flex-1 rounded-lg bg-ok/20 px-3 py-2 text-sm font-medium text-ok-texto ring-1 ring-ok/40 hover:bg-ok/30">
-          Confirmar
+        <button type="submit" className="flex-1 rounded bg-texto px-3 py-2 text-sm font-medium text-fundo hover:bg-white">
+          Concluir
         </button>
         <button
           type="button"
           onClick={() => setAberto(false)}
-          className="rounded-lg border border-borda px-3 py-2 text-sm text-texto-2 hover:text-texto"
+          className="rounded px-3 py-2 text-sm text-texto-2 hover:text-texto"
         >
           Cancelar
         </button>
@@ -215,7 +224,5 @@ export function BotaoConcluir({
 }
 
 export function Vazio({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-dashed border-borda p-10 text-center text-texto-2">{children}</div>
-  );
+  return <div className="border-y border-borda py-12 text-center text-texto-2">{children}</div>;
 }

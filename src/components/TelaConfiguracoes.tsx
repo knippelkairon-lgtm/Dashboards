@@ -45,7 +45,7 @@ export function TelaConfiguracoes() {
       <Cabecalho titulo="Configurações" subtitulo="Integrações, regras de cálculo e o que ainda falta." />
 
       <section className="mb-10">
-        <h2 className="mb-1 text-lg font-medium">🔒 Chaves e acessos</h2>
+        <h2 className="titulo mb-1 text-2xl">Chaves e acessos</h2>
         <p className="mb-4 text-sm text-texto-2">
           As chaves são guardadas criptografadas e nunca voltam a aparecer na tela, nem para o administrador.
           Só administradores com verificação em duas etapas podem alterá-las, e toda alteração fica registrada.
@@ -54,12 +54,12 @@ export function TelaConfiguracoes() {
       </section>
 
       <section className="mb-8">
-        <h2 className="mb-3 text-lg font-medium">Integrações</h2>
-        <ul className="divide-y divide-borda rounded-xl border border-borda bg-superficie">
+        <h2 className="titulo mb-3 text-2xl">Integrações</h2>
+        <ul className="divide-y divide-borda border-y border-borda">
           {INTEGRACOES.map((i) => {
             const ok = status?.[i.chave];
             return (
-              <li key={i.chave} className="flex items-center justify-between gap-4 p-4">
+              <li key={i.chave} className="flex items-center justify-between gap-4 py-4">
                 <div>
                   <p className="font-medium">{i.nome}</p>
                   <p className="text-sm text-texto-2">{i.para}</p>
@@ -78,10 +78,10 @@ export function TelaConfiguracoes() {
       </section>
 
       <section className="mb-8">
-        <h2 className="mb-3 text-lg font-medium">Regras de cálculo</h2>
-        <dl className="divide-y divide-borda rounded-xl border border-borda bg-superficie">
+        <h2 className="titulo mb-3 text-2xl">Regras de cálculo</h2>
+        <dl className="divide-y divide-borda border-y border-borda">
           {regras.map((r) => (
-            <div key={r.rotulo} className="flex items-center justify-between gap-4 p-4 text-sm">
+            <div key={r.rotulo} className="flex items-center justify-between gap-4 py-3.5 text-sm">
               <dt className="text-texto-2">{r.rotulo}</dt>
               <dd className="num font-medium">{r.valor}</dd>
             </div>
@@ -90,11 +90,11 @@ export function TelaConfiguracoes() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-medium">Falta para ligar os dados reais</h2>
-        <ul className="flex flex-col gap-2 rounded-xl border border-borda bg-superficie p-4 text-sm">
+        <h2 className="titulo mb-3 text-2xl">Falta para ligar os dados reais</h2>
+        <ul className="flex flex-col gap-2 border-y border-borda py-4 text-sm">
           {PENDENCIAS.map((p) => (
-            <li key={p} className="flex gap-2">
-              <span className="text-aviso" aria-hidden>●</span>
+            <li key={p} className="flex items-start gap-3">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-aviso" aria-hidden />
               {p}
             </li>
           ))}

@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
-/* Paleta BRK — tema escuro com detalhes dourados.
-   Cores de status fixas (crítico/sério/aviso/ok), sempre acompanhadas de ícone + texto. */
+/* BRK — carbono e algodão, com o dourado da marca usado com parcimônia.
+   Cores de status são fixas e sempre vêm com forma + texto, nunca só a cor. */
 :root {
-  --fundo: #0b0b0b;
-  --superficie: #191919;
-  --superficie-2: #222222;
-  --borda: #2e2e2e;
-  --texto: #efefef;
-  --texto-2: #9c9c9c;
-  --dourado: #c9a24b;
+  --fundo: #141413;
+  --superficie: #1b1b19;
+  --superficie-2: #23231f;
+  --borda: #2c2c28;
+  --texto: #ecebe6;
+  --texto-2: #9a978d;
+  --dourado: #c8a24a;
   --dourado-escuro: #a8843a;
   --critico: #dc3c3d;
   --serio: #f18a59;
@@ -32,8 +32,7 @@
   --color-aviso: var(--aviso);
   --color-ok: var(--ok);
   --color-ok-texto: var(--ok-texto);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-archivo);
 }
 
 html {
@@ -43,12 +42,43 @@ html {
 body {
   background: var(--fundo);
   color: var(--texto);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-/* Números alinhados em tabelas e KPIs */
+/* Títulos estreitos e firmes, como etiqueta de peça */
+h1,
+.titulo {
+  font-stretch: 72%;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+/* Números grandes dos indicadores */
+.numero-grande {
+  font-stretch: 80%;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--dourado);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 @media print {

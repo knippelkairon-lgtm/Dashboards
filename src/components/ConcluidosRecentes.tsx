@@ -21,22 +21,22 @@ export function ConcluidosRecentes({
   if (recentes.length === 0) return null;
 
   return (
-    <details className="nao-imprimir mt-8 rounded-xl border border-borda bg-superficie">
-      <summary className={`cursor-pointer select-none p-4 text-texto-2 hover:text-texto ${grande ? "text-lg" : "text-sm"}`}>
-        ✓ Concluídos nos últimos {DIAS_OCULTO_APOS_CONCLUIR} dias ({recentes.length})
+    <details className="nao-imprimir mt-10 border-t border-borda">
+      <summary className={`cursor-pointer select-none py-4 text-texto-2 hover:text-texto ${grande ? "text-lg" : "text-sm"}`}>
+        Concluídos nos últimos {DIAS_OCULTO_APOS_CONCLUIR} dias ({recentes.length})
       </summary>
-      <ul className="divide-y divide-borda border-t border-borda">
+      <ul className="divide-y divide-borda">
         {recentes.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
             <div>
               <p className="font-medium">{r.titulo}</p>
               <p className="text-texto-2">
-                {r.oQueFoiFeito} · {dataHora(r.concluidoEm)} · respondido em {duracao(horasResposta(r))}
+                {r.oQueFoiFeito}. Concluído em {dataHora(r.concluidoEm)}, respondido em {duracao(horasResposta(r))}.
               </p>
             </div>
             <button
               onClick={() => desfazerConclusao(r.id)}
-              className="rounded-lg border border-borda px-3 py-1.5 text-texto-2 hover:text-texto"
+              className="rounded px-3 py-1.5 text-texto-2 underline-offset-4 hover:text-texto hover:underline"
             >
               Desfazer
             </button>

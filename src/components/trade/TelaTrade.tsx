@@ -8,7 +8,7 @@ import { ROTULO_GRAVIDADE } from "@/lib/regras-trade";
 import { ESTOQUES_TRADE, NOMES_ESTOQUE, type TipoEstoque } from "@/lib/tipos";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
 import { Logo } from "../Logo";
-import { Cabecalho, Filtros, Kpi, Vazio } from "../ui";
+import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
 import { usePainel } from "../usePainel";
 import { LinhaTrade } from "./LinhaTrade";
 
@@ -24,7 +24,7 @@ function Relogio() {
   }, []);
   if (!agora) return null;
   return (
-    <span className="num text-3xl font-light text-texto-2">
+    <span className="num numero-grande text-4xl text-texto-2">
       {agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
     </span>
   );
@@ -66,27 +66,26 @@ export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
         carregando={carregando}
         onAtualizar={modoTV ? undefined : atualizar}
         grande={modoTV}
-        extra={modoTV ? <Logo altura={48} /> : undefined}
+        extra={modoTV ? <Logo altura={44} /> : undefined}
+        direita={modoTV ? <Relogio /> : undefined}
       />
-      {modoTV && (
-        <div className="-mt-4 mb-6 flex justify-end">
-          <Relogio />
-        </div>
-      )}
 
-      <section className={`mb-8 grid gap-3 ${modoTV ? "grid-cols-4" : "grid-cols-2 lg:grid-cols-4"}`}>
-        <Kpi grande={modoTV} rotulo="Produtos parados" valor={inteiro(ativos.length)} />
-        <Kpi grande={modoTV} rotulo="Críticos" valor={inteiro(criticos)} tom={criticos > 0 ? "critico" : undefined} />
-        <Kpi grande={modoTV} rotulo="Valor em estoque parado" valor={moedaCurta(valorTotal)} detalhe="Custo × quantidade" />
-        <Kpi grande={modoTV} rotulo="Ações concluídas (7 dias)" valor={inteiro(acoesSemana)} />
-      </section>
+      <Indicadores
+        grande={modoTV}
+        itens={[
+          { rotulo: "Em estoque parado", valor: moedaCurta(valorTotal), detalhe: "Custo × quantidade" },
+          { rotulo: "Produtos parados", valor: inteiro(ativos.length) },
+          { rotulo: "Críticos", valor: inteiro(criticos), tom: criticos > 0 ? "critico" : undefined },
+          { rotulo: "Ações concluídas", valor: inteiro(acoesSemana), detalhe: "Últimos 7 dias" },
+        ]}
+      />
 
       {!modoTV && <Filtros opcoes={opcoesFiltro} valor={filtro} onMudar={setFiltro} />}
 
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
-      {!erro && dados && visiveis.length === 0 && <Vazio>Nenhum produto parado agora. ✓</Vazio>}
+      {!erro && dados && visiveis.length === 0 && <Vazio>Nenhum produto parado agora.</Vazio>}
 
-      <ul className={`flex flex-col ${modoTV ? "gap-4" : "gap-3"}`}>
+      <ul className="border-t border-borda">
         {visiveis.map((a) => (
           <LinhaTrade
             key={a.id}
