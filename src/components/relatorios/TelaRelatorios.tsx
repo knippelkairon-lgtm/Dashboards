@@ -92,7 +92,7 @@ export function TelaRelatorios() {
             { valor: "personalizado", rotulo: "Escolher datas" },
           ]}
         />
-        <div className="flex gap-2">
+        <div className="mb-5 flex flex-wrap gap-2">
           <button
             onClick={() => exportarCSV(linhas)}
             className="rounded border border-borda px-3 py-2 text-sm hover:border-texto-2"
@@ -143,7 +143,22 @@ export function TelaRelatorios() {
       {linhas.length === 0 ? (
         <Vazio>Nenhum alerta concluído nesse período.</Vazio>
       ) : (
-        <div className="overflow-x-auto border-t border-borda">
+        <>
+        <ul className="divide-y divide-borda border-y border-borda lg:hidden">
+          {linhas.map((r) => (
+            <li key={r.id} className="flex flex-col gap-1 py-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-medium">{r.titulo}</p>
+                <p className="num shrink-0 text-sm">{duracao(horasResposta(r))}</p>
+              </div>
+              <p className="text-sm">{r.oQueFoiFeito}</p>
+              <p className="text-[13px] text-texto-2">
+                {r.tela === "compras" ? "Compras" : "Trade"}, {r.urgencia.charAt(0) + r.urgencia.slice(1).toLowerCase()}, {r.usuario}, {dataHora(r.concluidoEm)}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto border-t border-borda lg:block">
           <table className="w-full min-w-[800px] text-left text-sm">
             <thead className="text-[13px] text-texto-2">
               <tr>
@@ -171,6 +186,7 @@ export function TelaRelatorios() {
             </tbody>
           </table>
         </div>
+        </>
       )}
       <p className="mt-3 text-xs text-texto-2">
         Inclui um histórico de exemplo até o sistema estar ligado ao banco de dados.

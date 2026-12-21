@@ -27,7 +27,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
   const pm = alerta.pedidoMinimo;
 
   return (
-    <li className="relative grid gap-4 border-b border-borda py-5 pl-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+    <li className="relative grid grid-cols-1 gap-4 border-b border-borda py-5 pl-4 sm:pl-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
       <span aria-hidden className="absolute top-5 bottom-5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -39,7 +39,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
           {NOMES_ESTOQUE[item.estoque]}, fornecedor {item.fornecedor.nome}
         </p>
 
-        <dl className="num mt-2 grid max-w-xl grid-cols-3 gap-4 text-sm">
+        <dl className="num mt-2 grid max-w-xl grid-cols-3 gap-3 text-sm sm:gap-4">
           <div>
             <dt className="text-[13px] text-texto-2">Acaba em</dt>
             <dd className="text-base font-medium">{alerta.diasAteAcabar} dias</dd>

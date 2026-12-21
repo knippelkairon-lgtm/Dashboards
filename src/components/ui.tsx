@@ -75,7 +75,7 @@ export function Cabecalho({
       <div className="flex items-end gap-6">
         {extra}
         <div>
-          <h1 className={grande ? "text-6xl" : "text-4xl md:text-5xl"}>{titulo}</h1>
+          <h1 className={grande ? "text-6xl" : "text-[34px] sm:text-4xl md:text-5xl"}>{titulo}</h1>
           {subtitulo && <p className={`mt-2 max-w-xl text-texto-2 ${grande ? "text-lg" : "text-[15px]"}`}>{subtitulo}</p>}
         </div>
       </div>
@@ -118,7 +118,7 @@ export function Indicadores({
       {itens.map((k, i) => (
         <div key={k.rotulo} className={`${i > 0 ? "lg:pl-6" : ""} pr-4`}>
           <p
-            className={`numero-grande ${grande ? "text-7xl" : "text-5xl"}`}
+            className={`numero-grande ${grande ? "text-7xl" : "text-4xl sm:text-5xl"}`}
             style={k.tom ? { color: COR_TOM[k.tom] } : undefined}
           >
             {k.valor}
@@ -236,14 +236,14 @@ function JanelaConcluir({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-6 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 backdrop-blur-md sm:items-center sm:p-6"
       onMouseDown={(e) => e.target === e.currentTarget && onFechar()}
     >
       <form
         role="dialog"
         aria-modal="true"
         aria-labelledby="janela-concluir-titulo"
-        className="flex w-full max-w-2xl flex-col gap-5 rounded-md border border-borda bg-superficie p-8 shadow-2xl"
+        className="flex w-full max-w-2xl flex-col gap-5 rounded-md border border-borda bg-superficie p-5 shadow-2xl sm:p-8"
         onSubmit={(e) => {
           e.preventDefault();
           enviar();
@@ -271,12 +271,12 @@ function JanelaConcluir({
           className="w-full resize-none rounded border border-borda bg-fundo p-4 text-lg leading-relaxed outline-none focus:border-dourado"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[13px] text-texto-2">Ctrl + Enter também conclui. Esc cancela.</p>
-          <div className="flex gap-3">
-            <button type="button" onClick={onFechar} className="rounded px-5 py-3 text-base text-texto-2 hover:text-texto">
+          <p className="hidden text-[13px] text-texto-2 sm:block">Ctrl + Enter também conclui. Esc cancela.</p>
+          <div className="flex w-full gap-3 sm:w-auto">
+            <button type="button" onClick={onFechar} className="flex-1 rounded px-5 py-3 text-base text-texto-2 hover:text-texto sm:flex-none">
               Cancelar
             </button>
-            <button type="submit" className="rounded bg-texto px-6 py-3 text-base font-medium text-fundo hover:bg-white">
+            <button type="submit" className="flex-1 rounded bg-texto px-6 py-3 text-base font-medium text-fundo hover:bg-white sm:flex-none">
               Concluir
             </button>
           </div>

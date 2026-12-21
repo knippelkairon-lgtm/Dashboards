@@ -39,6 +39,17 @@ html {
   color-scheme: dark;
 }
 
+/* Nada estica a página para os lados no celular */
+*,
+*::before,
+*::after {
+  min-width: 0;
+}
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--fundo);
   color: var(--texto);
@@ -67,6 +78,26 @@ h1,
   letter-spacing: -0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+/* Escala de texto da TV: tamanhos fixos no celular/tablet, proporcionais à tela a partir de 1024px */
+.tv-titulo { font-size: 26px; }
+.tv-nome { font-size: 19px; }
+.tv-acao { font-size: 17px; }
+.tv-apoio { font-size: 14px; }
+.tv-pequeno { font-size: 13px; }
+.tv-queda { font-size: 34px; }
+.tv-grafico { height: 44px; }
+.tv-logo { height: 30px; }
+@media (min-width: 1024px) {
+  .tv-titulo { font-size: min(4.6vh, 2.8vw); }
+  .tv-nome { font-size: min(3.2vh, 1.9vw); }
+  .tv-acao { font-size: min(2.9vh, 1.75vw); }
+  .tv-apoio { font-size: min(2.1vh, 1.3vw); }
+  .tv-pequeno { font-size: min(1.8vh, 1.1vw); }
+  .tv-queda { font-size: min(5.4vh, 3.2vw); }
+  .tv-grafico { height: min(6vh, 3.6vw); }
+  .tv-logo { height: min(6.5vh, 3.8vw); }
 }
 
 :focus-visible {

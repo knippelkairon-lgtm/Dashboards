@@ -42,7 +42,7 @@ export function LinhaTrade({
 
   return (
     <li
-      className={`relative grid gap-x-10 gap-y-5 border-b border-borda pl-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)_auto] lg:items-start ${
+      className={`relative grid grid-cols-1 gap-x-10 gap-y-5 border-b border-borda pl-4 sm:pl-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)_auto] lg:items-start ${
         grande ? "py-8" : "py-6"
       }`}
     >
