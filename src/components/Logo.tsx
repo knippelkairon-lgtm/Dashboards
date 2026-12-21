@@ -1,7 +1,5 @@
 /** Logo da BRK (public/logo.svg), em branco. Para mudar a cor, troque "bg-white". */
-const PROPORCAO = 3600 / 996;
-
-export function Logo({ altura = 32 }: { altura?: number }) {
+export function Logo({ altura = 32 }: { altura?: number | string }) {
   return (
     <span
       role="img"
@@ -9,7 +7,7 @@ export function Logo({ altura = 32 }: { altura?: number }) {
       className="inline-block shrink-0 bg-white"
       style={{
         height: altura,
-        width: altura * PROPORCAO,
+        aspectRatio: "3600 / 996",
         maskImage: "url(/logo.svg)",
         WebkitMaskImage: "url(/logo.svg)",
         maskSize: "contain",
