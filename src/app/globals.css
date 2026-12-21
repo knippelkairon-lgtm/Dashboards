@@ -98,7 +98,19 @@ h1,
   .tv-queda { font-size: min(5.4vh, 3.2vw); }
   .tv-grafico { height: min(6vh, 3.6vw); }
   .tv-logo { height: min(6.5vh, 3.8vw); }
+
+  /* Dentro de cada linha da TV, o texto acompanha a ALTURA da linha (cqh):
+     nunca transborda nem sobrepõe, em qualquer tela (inclusive F11). */
+  .tv-linha { container-type: size; }
+  .tv-linha .tv-nome { font-size: min(18cqh, 2vw); }
+  .tv-linha .tv-acao { font-size: min(16cqh, 1.7vw); }
+  .tv-linha .tv-apoio { font-size: min(13cqh, 1.35vw); }
+  .tv-linha .tv-pequeno { font-size: min(11.5cqh, 1.2vw); }
+  .tv-linha .tv-risco { font-size: min(12cqh, 1.25vw); }
+  .tv-linha .tv-queda { font-size: min(30cqh, 3.2vw); }
+  .tv-linha .tv-grafico { height: min(42cqh, 5.5vw); }
 }
+.tv-risco { font-size: 14px; }
 
 :focus-visible {
   outline: 2px solid var(--dourado);
