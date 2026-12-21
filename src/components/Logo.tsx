@@ -1,27 +1,22 @@
-"use client";
-import { useEffect, useState } from "react";
+/** Logo da BRK (public/logo.svg). A cor vem do CSS: troque "bg-dourado" para mudar. */
+const PROPORCAO = 3600 / 996;
 
-/** Mostra /public/logo.png. Enquanto o arquivo não existir, mostra "BRK" em texto. */
 export function Logo({ altura = 32 }: { altura?: number }) {
-  const [existe, setExiste] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const img = new Image();
-    img.onload = () => setExiste(true);
-    img.onerror = () => setExiste(false);
-    img.src = "/logo.png";
-  }, []);
-
-  if (existe) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/logo.png" alt="BRK" style={{ height: altura }} className="w-auto" />;
-  }
   return (
     <span
-      className="font-bold tracking-[0.25em] text-dourado"
-      style={{ fontSize: altura * 0.7, visibility: existe === null ? "hidden" : "visible" }}
-    >
-      BRK
-    </span>
+      role="img"
+      aria-label="BRK"
+      className="inline-block shrink-0 bg-dourado"
+      style={{
+        height: altura,
+        width: altura * PROPORCAO,
+        maskImage: "url(/logo.svg)",
+        WebkitMaskImage: "url(/logo.svg)",
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+      }}
+    />
   );
 }
