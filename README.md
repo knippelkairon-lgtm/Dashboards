@@ -20,7 +20,7 @@ Sistema interno da BRK com duas telas, alimentadas pelos dados do Sankhya:
 
 ## Logo
 
-A logo fica em `public/logo.svg` e aparece em dourado. Para mudar a cor, troque `bg-dourado` em `src/components/Logo.tsx`.
+A logo fica em `public/logo.svg` e aparece em branco. Para mudar a cor, troque `bg-white` em `src/components/Logo.tsx`.
 
 ## Rodar no próprio PC (opcional)
 

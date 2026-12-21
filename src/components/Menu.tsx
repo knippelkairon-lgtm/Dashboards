@@ -14,8 +14,8 @@ export function Menu() {
   const caminho = usePathname();
   return (
     <aside className="nao-imprimir flex w-full shrink-0 flex-col gap-8 border-b border-borda px-5 py-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 md:py-8">
-      <Link href="/compras" aria-label="Início" className="self-start">
-        <Logo altura={26} />
+      <Link href="/compras" aria-label="Início" className="block">
+        <Logo altura={52} />
       </Link>
       <nav className="flex gap-5 overflow-x-auto md:flex-col md:gap-0.5">
         {ITENS.map((i) => {
