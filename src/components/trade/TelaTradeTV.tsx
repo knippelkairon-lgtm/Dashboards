@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
-import { cobertura, hora, inteiro, moeda, moedaCurta } from "@/lib/formato";
+import { cobertura, hora, moeda, moedaCurta } from "@/lib/formato";
 import { agruparPorGrupo, type GrupoTrade } from "@/lib/regras-trade";
 import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
