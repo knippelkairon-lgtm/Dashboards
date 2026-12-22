@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
-import { cobertura, hora, moeda, moedaCurta } from "@/lib/formato";
+import { hora, moeda, moedaCurta } from "@/lib/formato";
 import { agruparPorGrupo, type GrupoTrade } from "@/lib/regras-trade";
 import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
@@ -18,12 +18,10 @@ import { usePainel } from "../usePainel";
 const CAPACIDADE = 8;
 const ALTURA_GRUPO = 0.55;
 // TV não tem mouse: sem coluna de "Concluir".
-const COLUNAS = "lg:grid-cols-[minmax(0,3.6fr)_minmax(0,3.2fr)_minmax(0,8fr)]";
+const COLUNAS = "lg:grid-cols-[minmax(0,4.4fr)_minmax(0,1.6fr)_minmax(0,8fr)]";
 
 const TOM: Record<Gravidade, Tom> = { critico: "critico", alto: "serio", medio: "aviso" };
 const NOME: Record<Gravidade, string> = { critico: "Urgente", alto: "Atenção", medio: "Monitorar" };
-const TOM_RISCO: Record<AlertaTrade["nivelRisco"], Tom> = { baixo: "ok", medio: "aviso", alto: "critico" };
-const NOME_RISCO: Record<AlertaTrade["nivelRisco"], string> = { baixo: "Risco baixo", medio: "Risco médio", alto: "Risco alto" };
 
 function Relogio() {
   const [agora, setAgora] = useState<Date | null>(null);
@@ -41,65 +39,17 @@ function Relogio() {
   );
 }
 
-/**
- * Vendas das últimas 8 semanas em barras.
- * Linha tracejada (atrás das barras) = ritmo de antes (média das 4 primeiras semanas).
- * Semanas bem abaixo desse ritmo ficam em vermelho.
- */
-function GraficoQueda({ semanas }: { semanas: number[] }) {
-  const n = semanas.length;
-  const base = Math.max(1, Math.min(4, n));
-  const antes = semanas.slice(0, base).reduce((s, v) => s + v, 0) / base;
-  const max = Math.max(1, antes, ...semanas);
-  const L = 100;
-  const A = 40;
-  const passo = L / n;
-  const larg = passo * 0.62;
-  const yAntes = A - (antes / max) * A;
-  return (
-    <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="block h-full w-full" aria-hidden>
-      <line x1={0} x2={L} y1={yAntes} y2={yAntes} stroke="var(--texto-2)" strokeOpacity={0.55} strokeWidth={1} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-      {semanas.map((v, i) => {
-        const h = Math.max(0.8, (v / max) * A);
-        const caiu = v < antes * 0.8;
-        return (
-          <rect
-            key={i}
-            x={i * passo + (passo - larg) / 2}
-            y={A - h}
-            width={larg}
-            height={h}
-            fill={caiu ? "var(--critico)" : "var(--texto-2)"}
-            opacity={caiu ? 1 : 0.45}
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
 function Queda({ alerta }: { alerta: AlertaTrade }) {
   const p = alerta.produto;
   const pct = Math.round(p.variacaoVendas * 100);
   return (
-    <div className="flex min-w-0 items-center gap-4 lg:gap-[1.4vw]">
-      <div className="w-[5.2em] shrink-0 text-right lg:w-auto">
-        <p className="numero-grande tv-queda text-critico">{pct <= -100 ? "Zero" : `${pct}%`}</p>
-        <p className="tv-pequeno text-texto-2">
-          {pct <= -100 ? "vendas" : p.periodoVariacao === "mes" ? "no mês" : "na semana"}
-        </p>
-      </div>
-      <div className="tv-grafico min-w-0 flex-1">
-        <GraficoQueda semanas={p.vendasSemanais} />
-      </div>
+    <div className="flex min-w-0 items-baseline gap-3 lg:block">
+      <p className="numero-grande tv-queda text-critico">{pct <= -100 ? "Zero" : `${pct}%`}</p>
+      <p className="tv-pequeno text-texto-2">
+        {pct <= -100 ? "vendas" : p.periodoVariacao === "mes" ? "no mês" : "na semana"}
+      </p>
     </div>
   );
-}
-
-/** Só a primeira frase: na TV o risco aparece sempre resumido. */
-function resumo(texto: string): string {
-  const m = texto.match(/^.+?[.!?](\s|$)/);
-  return (m ? m[0] : texto).trim().replace(/[.]$/, "");
 }
 
 function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
@@ -131,14 +81,8 @@ function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
 
       <div className="flex min-w-0 flex-col gap-[0.4em] lg:gap-[3cqh]">
         <p className="tv-pequeno text-dourado lg:hidden">O que fazer</p>
-        <p className="tv-acao font-medium lg:line-clamp-2" title={alerta.acao}>{alerta.acao}</p>
-        <p className="tv-risco text-texto-2 lg:truncate" title={alerta.risco}>
-          <span className="mr-[0.6em] inline-flex align-baseline">
-            <Tag tom={TOM_RISCO[alerta.nivelRisco]}>
-              <span className="tv-risco">{NOME_RISCO[alerta.nivelRisco]}</span>
-            </Tag>
-          </span>
-          {resumo(alerta.risco)}
+        <p className="tv-acao font-medium lg:line-clamp-2" title={alerta.acao}>
+          {alerta.acao}
         </p>
       </div>
     </li>
@@ -195,8 +139,6 @@ function FaixaGrupo({ g, continua }: { g: GrupoTrade; continua: boolean }) {
           {g.alertas.length} {g.alertas.length === 1 ? "produto" : "produtos"}
         </span>
       </div>
-      <Numero rotulo="Valor parado" valor={moedaCurta(g.valorParado)} />
-      <Numero rotulo="Cobertura" valor={cobertura(g.coberturaDias)} />
       <Numero rotulo={g.coberturaDias === null ? "Custo financeiro / 30 dias" : "Custo financeiro"} valor={moeda(custo)} destaque />
     </li>
   );
@@ -216,7 +158,9 @@ export function TelaTradeTV() {
   const registros = useRegistros();
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
-  const todasPaginas = useMemo(() => paginar(agruparPorGrupo(ativos)), [ativos]);
+  // Na TV só o que pede ação: Urgente e Atenção ("Monitorar" fica na tela do computador).
+  const naTV = useMemo(() => ativos.filter((a) => a.gravidade !== "medio"), [ativos]);
+  const todasPaginas = useMemo(() => paginar(agruparPorGrupo(naTV)), [naTV]);
   // Tela fixa, sem trocar: só os principais (os mais graves) que cabem.
   const naTela = todasPaginas[0] ?? [];
   const mostrados = naTela.filter((e) => e.tipo === "produto").length;
@@ -248,13 +192,10 @@ export function TelaTradeTV() {
       </header>
 
       <div className={`tv-pequeno hidden gap-[2.2vw] pb-[0.8vh] pl-[1.4vw] text-texto-2 lg:grid ${COLUNAS}`}>
-        <span>Grupo e produto parado ou vendendo menos</span>
-        <span>Vendas nas últimas 8 semanas. Tracejado: ritmo de antes</span>
-        <span className="text-dourado">O que fazer e o risco</span>
+        <span>Grupo e produto</span>
+        <span>Vendas</span>
+        <span className="text-dourado">O que fazer</span>
       </div>
-      <p className="tv-pequeno pb-3 text-texto-2 lg:hidden">
-        Barras: vendas nas últimas 8 semanas. Tracejado: ritmo de antes.
-      </p>
 
       {erro ? (
         <p className="tv-apoio text-critico">Não foi possível carregar os dados.</p>
