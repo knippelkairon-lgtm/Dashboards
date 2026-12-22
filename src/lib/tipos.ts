@@ -10,7 +10,7 @@ export const NOMES_ESTOQUE: Record<TipoEstoque, string> = {
 };
 
 /** Estoques analisados por cada tela (confirmado com a BRK). */
-export const ESTOQUES_COMPRAS: TipoEstoque[] = ["almoxarifado", "materia_prima", "revenda", "loja"];
+export const ESTOQUES_COMPRAS: TipoEstoque[] = ["almoxarifado", "revenda", "materia_prima", "loja"];
 export const ESTOQUES_TRADE: TipoEstoque[] = ["revenda", "loja"];
 
 export type Urgencia = "urgente" | "atencao" | "monitorar";
@@ -47,7 +47,7 @@ export interface AlertaCompra {
 export interface AnalisePedidoMinimo {
   minimo: number;
   /** Itens do mesmo fornecedor que podem ser agrupados no pedido. */
-  agrupar: { codigo: string; nome: string; quantidade: number; diasAteAcabar: number }[];
+  agrupar: { codigo: string; nome: string; estoque: TipoEstoque; quantidade: number; diasAteAcabar: number }[];
   fechaMinimo: boolean;
   /** Se não fechar o mínimo: impacto de comprar o mínimo. */
   sobraUnidades: number;

@@ -36,7 +36,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
           <Tag tom={tom}>{NOME_URGENCIA[urgencia]}</Tag>
         </div>
         <p className="text-sm text-texto-2">
-          {NOMES_ESTOQUE[item.estoque]}, fornecedor {item.fornecedor.nome}
+          Fornecedor {item.fornecedor.nome}
         </p>
 
         <dl className="num mt-2 grid max-w-xl grid-cols-3 gap-3 text-sm sm:gap-4">
@@ -71,7 +71,8 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
                 {pm.agrupar.map((g, i) => (
                   <span key={g.codigo} className="text-texto">
                     {i > 0 && "; "}
-                    {inteiro(g.quantidade)} de {g.nome}, que acaba em {g.diasAteAcabar} dias
+                    {inteiro(g.quantidade)} de {g.nome}
+                    {g.estoque !== item.estoque && ` (estoque de ${NOMES_ESTOQUE[g.estoque]})`}, que acaba em {g.diasAteAcabar} dias
                   </span>
                 ))}
                 .

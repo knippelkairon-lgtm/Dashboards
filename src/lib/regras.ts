@@ -66,6 +66,7 @@ function analisarPedidoMinimo(
     .map((o) => ({
       codigo: o.codigo,
       nome: o.nome,
+      estoque: o.estoque,
       quantidade: Math.max(1, quantidadeSugerida(o, regras)),
       diasAteAcabar: Math.round(diasAteAcabar(o)),
     }))
