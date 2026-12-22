@@ -15,10 +15,8 @@ import { usePainel } from "../usePainel";
  * Abaixo disso (celular, tablet em pé): um cartão por produto, empilhados, com rolagem.
  */
 /** Altura disponível por página, em "linhas de produto". A faixa do grupo vale ALTURA_GRUPO. */
-const CAPACIDADE = 5.6;
+const CAPACIDADE = 8;
 const ALTURA_GRUPO = 0.55;
-/** Com mais produtos do que cabem, a TV passa para a próxima página sozinha. */
-const ROTACAO_MS = 15_000;
 // TV não tem mouse: sem coluna de "Concluir".
 const COLUNAS = "lg:grid-cols-[minmax(0,3.6fr)_minmax(0,3.2fr)_minmax(0,8fr)]";
 
@@ -214,15 +212,10 @@ export function TelaTradeTV() {
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
   const todasPaginas = useMemo(() => paginar(agruparPorGrupo(ativos)), [ativos]);
-  const paginas = Math.max(1, todasPaginas.length);
-  const [pagina, setPagina] = useState(0);
-  useEffect(() => {
-    if (paginas <= 1) return;
-    const t = setInterval(() => setPagina((p) => (p + 1) % paginas), ROTACAO_MS);
-    return () => clearInterval(t);
-  }, [paginas]);
-  const atual = pagina % paginas;
-  const naTela = todasPaginas[atual] ?? [];
+  // Tela fixa, sem trocar: só os principais (os mais graves) que cabem.
+  const naTela = todasPaginas[0] ?? [];
+  const mostrados = naTela.filter((e) => e.tipo === "produto").length;
+  const fora = ativos.length - mostrados;
   // Altura de cada linha (faixa de grupo é mais baixa); a sobra fica no fim, sem esticar as linhas.
   const usado = naTela.reduce((s, e) => s + (e.tipo === "grupo" ? ALTURA_GRUPO : 1), 0);
   const linhasGrade = [
@@ -280,7 +273,7 @@ export function TelaTradeTV() {
 
       <footer className="tv-pequeno flex flex-wrap justify-between gap-2 pt-3 text-texto-2 lg:pt-[1vh]">
         <span className="font-semibold text-aviso">{dados?.fonte === "exemplo" ? "Dados de exemplo (fictícios)" : ""}</span>
-        <span className="num">{paginas > 1 ? `Página ${atual + 1} de ${paginas}, ${ativos.length} produtos em alerta` : ""}</span>
+        <span className="num">{fora > 0 ? `Mais ${fora} ${fora === 1 ? "produto" : "produtos"} na tela Trade Marketing` : ""}</span>
       </footer>
     </main>
   );
