@@ -132,8 +132,8 @@ function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
 
       <div className="flex min-w-0 flex-col gap-[0.4em] lg:gap-[3cqh]">
         <p className="tv-pequeno text-dourado lg:hidden">O que fazer</p>
-        <p className="tv-acao leading-snug font-medium lg:line-clamp-2" title={alerta.acao}>{alerta.acao}</p>
-        <p className="tv-risco leading-snug text-texto-2 lg:truncate" title={alerta.risco}>
+        <p className="tv-acao font-medium lg:line-clamp-2" title={alerta.acao}>{alerta.acao}</p>
+        <p className="tv-risco text-texto-2 lg:truncate" title={alerta.risco}>
           <span className="mr-[0.6em] inline-flex align-baseline">
             <Tag tom={TOM_RISCO[alerta.nivelRisco]}>
               <span className="tv-risco">{NOME_RISCO[alerta.nivelRisco]}</span>
