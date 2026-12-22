@@ -80,7 +80,7 @@ function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
       <Queda alerta={alerta} />
 
       <div className="flex min-w-0 flex-col gap-[0.4em] lg:gap-[3cqh]">
-        <p className="tv-pequeno text-dourado lg:hidden">Sugestão gerada por IA</p>
+        <p className="tv-pequeno text-dourado lg:hidden">Sugestão do Agente de IA</p>
         <p className="tv-acao font-medium lg:line-clamp-2" title={alerta.acao}>
           {alerta.acao}
         </p>
@@ -194,7 +194,7 @@ export function TelaTradeTV() {
       <div className={`tv-pequeno hidden gap-[2.2vw] pb-[0.8vh] pl-[1.4vw] text-texto-2 lg:grid ${COLUNAS}`}>
         <span>Grupo e produto</span>
         <span>Vendas</span>
-        <span className="text-dourado">Sugestão gerada por IA</span>
+        <span className="text-dourado">Sugestão do Agente de IA</span>
       </div>
 
       {erro ? (
