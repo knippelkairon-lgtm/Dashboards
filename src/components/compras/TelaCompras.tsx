@@ -6,10 +6,10 @@ import { concluirAlerta, idsOcultos, historicoCompleto, marcarVistos, useRegistr
 import { ROTULO_URGENCIA } from "@/lib/regras";
 import { doMesAtual, estoqueDoRegistro, mediaHoras } from "@/lib/sla";
 import { ESTOQUES_COMPRAS, NOMES_ESTOQUE, type AlertaCompra, type TipoEstoque } from "@/lib/tipos";
-import { Cabecalho, Indicadores, Tag, Vazio } from "../ui";
+import { Cabecalho, Tag, Vazio } from "../ui";
 import { useSessao } from "../Sessao";
 import { usePainel } from "../usePainel";
-import { LinhaCompra } from "./LinhaCompra";
+import { COLUNAS_COMPRA, LinhaCompra } from "./LinhaCompra";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
 
 /** Estoque com mais itens urgentes (desempate: mais alertas). É onde a tela abre. */
@@ -33,7 +33,7 @@ function SeletorEstoque({
 }) {
   const urgentesTotal = alertas.filter((a) => a.urgencia === "urgente").length;
   return (
-    <nav aria-label="Estoque" className="nao-imprimir mb-6">
+    <nav aria-label="Estoque" className="nao-imprimir mb-5">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span className="text-[13px] text-texto-2">Estoque</span>
         {urgentesTotal > 0 && (
@@ -53,7 +53,7 @@ function SeletorEstoque({
               role="tab"
               aria-selected={ativo}
               onClick={() => onMudar(e)}
-              className={`relative flex min-h-[72px] flex-col items-start justify-center gap-0.5 px-4 py-2.5 text-left transition-colors sm:px-5 ${
+              className={`relative flex min-h-16 flex-col items-start justify-center gap-0.5 px-4 py-2.5 text-left transition-colors sm:px-5 ${
                 i % 2 === 1 ? "border-l border-borda" : ""
               } ${i >= 2 ? "border-t border-borda sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""} ${
                 ativo ? "bg-superficie-2" : "hover:bg-superficie"
@@ -111,6 +111,7 @@ export function TelaCompras() {
       <Cabecalho
         titulo="Assistente de Compras"
         subtitulo="O que precisa ser comprado antes de acabar, do mais urgente para o menos urgente."
+        compacto
         fonte={dados?.fonte}
         atualizadoEm={dados?.atualizadoEm}
         carregando={carregando}
@@ -119,20 +120,30 @@ export function TelaCompras() {
 
       <SeletorEstoque valor={estoque} onMudar={setEscolhido} alertas={ativos} />
 
-      <Indicadores
-        compacto
-        itens={[
-          { rotulo: "Comprar hoje", valor: inteiro(kpis.urgentes), tom: kpis.urgentes > 0 ? "critico" : undefined },
-          { rotulo: "Itens em alerta", valor: inteiro(kpis.total) },
-          { rotulo: "Tempo médio de resposta", valor: duracao(kpis.tempoMedio), detalhe: "No mês" },
-          { rotulo: "Concluídos no mês", valor: inteiro(kpis.concluidosMes) },
-        ]}
-      />
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px] text-texto-2">
+        <p>
+          <span className="text-texto">{NOMES_ESTOQUE[estoque]}</span>: {kpis.total} {kpis.total === 1 ? "item" : "itens"} em alerta
+          {kpis.urgentes > 0 && <span className="text-critico">, {kpis.urgentes} para comprar hoje</span>}
+        </p>
+        <p className="num">
+          No mês: resposta média {duracao(kpis.tempoMedio)}, {inteiro(kpis.concluidosMes)} {kpis.concluidosMes === 1 ? "concluído" : "concluídos"}
+        </p>
+      </div>
+
+      <div className={`hidden gap-x-4 border-b border-borda py-2 pl-5 text-[13px] text-texto-2 lg:grid ${COLUNAS_COMPRA}`}>
+        <span>Item e fornecedor</span>
+        <span>Acaba em</span>
+        <span>Entrega</span>
+        <span>Em estoque</span>
+        <span>Prazo</span>
+        <span className="text-right">Pedir</span>
+        <span />
+      </div>
 
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
       {!erro && dados && visiveis.length === 0 && <Vazio>Nada para comprar agora no estoque de {NOMES_ESTOQUE[estoque]}.</Vazio>}
 
-      <ul className="border-t border-borda">
+      <ul className="border-t border-borda lg:border-t-0">
         {visiveis.map((a) => (
           <LinhaCompra
             key={a.id}

@@ -59,6 +59,7 @@ export function Cabecalho({
   grande,
   extra,
   direita,
+  compacto,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -69,16 +70,18 @@ export function Cabecalho({
   grande?: boolean;
   extra?: React.ReactNode;
   direita?: React.ReactNode;
+  /** Título menor e sem subtítulo: sobra altura para a lista. */
+  compacto?: boolean;
 }) {
   return (
     <>
     {fonte === "exemplo" && <FaixaExemplo />}
-    <header className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-borda ${grande ? "mb-8 pb-6" : "mb-6 pb-5"}`}>
+    <header className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-borda ${grande ? "mb-8 pb-6" : compacto ? "mb-5 pb-4" : "mb-6 pb-5"}`}>
       <div className="flex items-end gap-6">
         {extra}
         <div>
-          <h1 className={grande ? "text-6xl" : "text-[34px] sm:text-4xl md:text-5xl"}>{titulo}</h1>
-          {subtitulo && <p className={`mt-2 max-w-xl text-texto-2 ${grande ? "text-lg" : "text-[15px]"}`}>{subtitulo}</p>}
+          <h1 className={grande ? "text-6xl" : compacto ? "text-[30px] md:text-4xl" : "text-[34px] sm:text-4xl md:text-5xl"}>{titulo}</h1>
+          {subtitulo && !compacto && <p className={`mt-2 max-w-xl text-texto-2 ${grande ? "text-lg" : "text-[15px]"}`}>{subtitulo}</p>}
         </div>
       </div>
       <div className="nao-imprimir flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-texto-2">
@@ -103,7 +106,7 @@ export function Cabecalho({
 /** Aviso forte: ninguém deve comprar ou agir com base em dados fictícios. */
 export function FaixaExemplo() {
   return (
-    <div role="status" className="nao-imprimir mb-6 flex min-h-10 items-center gap-3 rounded px-4 py-2 text-sm font-semibold text-aviso" style={{ background: "#3a2e0a" }}>
+    <div role="status" className="nao-imprimir mb-4 flex min-h-9 items-center gap-3 rounded px-4 py-1.5 text-sm font-semibold text-aviso" style={{ background: "#3a2e0a" }}>
       <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-aviso" />
       Dados de exemplo (fictícios). Não use estes números para comprar ou agir.
     </div>

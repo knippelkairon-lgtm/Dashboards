@@ -21,84 +21,63 @@ function prazoCompra(dias: number): string {
   return `Comprar até ${dataCurta(somarDias(dias))}`;
 }
 
+/** Colunas da lista (cabeçalho e linhas usam as mesmas). */
+export const COLUNAS_COMPRA =
+  "lg:grid-cols-[minmax(0,1fr)_88px_88px_112px_148px_124px_112px]";
+
+/** Resumo do pedido mínimo em uma linha. */
+function resumoMinimo(alerta: AlertaCompra): string | null {
+  const pm = alerta.pedidoMinimo;
+  if (!pm) return null;
+  const un = alerta.item.unidade;
+  if (pm.fechaMinimo) {
+    const juntar = pm.agrupar
+      .map((g) => `${inteiro(g.quantidade)} ${g.nome}${g.estoque !== alerta.item.estoque ? ` (${NOMES_ESTOQUE[g.estoque]})` : ""}`)
+      .join("; ");
+    return `Mínimo ${quantidade(pm.minimo, un)}: juntar ${juntar}`;
+  }
+  return `Mínimo ${quantidade(pm.minimo, un)}: sobram ${quantidade(pm.sobraUnidades, un)} (${inteiro(pm.diasCobertura)} dias, ${moeda(pm.valorParado)} parados)`;
+}
+
 export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onConcluir: (texto: string) => void }) {
   const { item, urgencia } = alerta;
   const tom = TOM_URGENCIA[urgencia];
-  const pm = alerta.pedidoMinimo;
+  const minimo = resumoMinimo(alerta);
+  const ajustado = alerta.quantidadePedido !== alerta.quantidadeSugerida;
 
   return (
-    <li className="relative grid grid-cols-1 gap-4 border-b border-borda py-5 pl-4 sm:pl-5 md:grid-cols-[minmax(0,1fr)_180px] md:items-start">
-      <span aria-hidden className="absolute top-5 bottom-5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
+    <li className={`relative grid grid-cols-2 items-center gap-x-4 gap-y-3 border-b border-borda py-4 pl-4 sm:grid-cols-3 lg:gap-y-0 lg:py-3 lg:pl-5 ${COLUNAS_COMPRA}`}>
+      <span aria-hidden className="absolute top-3 bottom-3 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 className="text-lg font-medium">{item.nome}</h2>
+      <div className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:col-span-3 lg:col-span-1">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <h2 className="truncate text-base font-medium" title={item.nome}>{item.nome}</h2>
           <Tag tom={tom}>{NOME_URGENCIA[urgencia]}</Tag>
         </div>
-        <p className="text-sm text-texto-2">
-          Fornecedor {item.fornecedor.nome}
+        <p className="truncate text-[13px] text-texto-2" title={minimo ?? undefined}>
+          {item.fornecedor.nome}
+          {minimo && <span className="text-texto-2"> · {minimo}</span>}
         </p>
-
-        <dl className="num mt-2 grid max-w-xl grid-cols-3 gap-3 text-sm sm:gap-4">
-          <div>
-            <dt className="text-[13px] text-texto-2">Acaba em</dt>
-            <dd className="text-base font-medium">{alerta.diasAteAcabar} dias</dd>
-          </div>
-          <div>
-            <dt className="text-[13px] text-texto-2">Entrega do fornecedor</dt>
-            <dd className="text-base font-medium">{item.fornecedor.prazoEntregaDias} dias</dd>
-          </div>
-          <div>
-            <dt className="text-[13px] text-texto-2">Em estoque</dt>
-            <dd className="text-base font-medium">{quantidade(item.quantidade, item.unidade)}</dd>
-          </div>
-        </dl>
-
-        <p className="mt-1 text-sm font-medium" style={{ color: corTom(tom) }}>
-          {prazoCompra(alerta.diasAteComprar)}
-        </p>
-
-        {pm && (
-          <div className="mt-2 max-w-2xl border-l border-borda pl-4 text-sm">
-            <p>
-              Pedido mínimo do fornecedor: {quantidade(pm.minimo, item.unidade)}. Faltam {quantidade(alerta.quantidadeSugerida, item.unidade)}.
-            </p>
-            {pm.fechaMinimo ? (
-              <p className="mt-0.5 text-texto-2">
-                Para fechar o mínimo, peça {quantidade(alerta.quantidadePedido, item.unidade)} e junte no mesmo pedido:{" "}
-                {pm.agrupar.map((g, i) => (
-                  <span key={g.codigo} className="text-texto">
-                    {i > 0 && "; "}
-                    {inteiro(g.quantidade)} de {g.nome}
-                    {g.estoque !== item.estoque && ` (estoque de ${NOMES_ESTOQUE[g.estoque]})`}, que acaba em {g.diasAteAcabar} dias
-                  </span>
-                ))}
-                .
-              </p>
-            ) : (
-              <p className="mt-0.5 text-texto-2">
-                Nada deste fornecedor para juntar. Comprando o mínimo, sobram{" "}
-                <span className="text-texto">{quantidade(pm.sobraUnidades, item.unidade)}</span>{" "}
-                ({inteiro(pm.diasCobertura)} dias de estoque) e{" "}
-                <span className="text-texto">{moeda(pm.valorParado)}</span> ficam parados.
-              </p>
-            )}
-          </div>
-        )}
       </div>
 
-      <div className="flex items-center justify-between gap-3 md:flex-col md:items-stretch md:text-right">
-        <div>
-          <p className="text-[13px] text-texto-2">Pedir</p>
-          <p className="numero-grande text-3xl">
-            {inteiro(alerta.quantidadePedido)}
-            <span className="ml-1 text-base font-normal text-texto-2">{unidade(alerta.quantidadePedido, item.unidade)}</span>
-          </p>
-          {alerta.quantidadePedido !== alerta.quantidadeSugerida && (
-            <p className="mt-1 text-[13px] text-texto-2">Necessidade: {quantidade(alerta.quantidadeSugerida, item.unidade)}</p>
-          )}
-          {pm?.fechaMinimo && <p className="mt-1 text-[13px] text-texto-2">Juntar no pedido do fornecedor</p>}
-        </div>
+      <Dado rotulo="Acaba em" valor={`${alerta.diasAteAcabar} dias`} />
+      <Dado rotulo="Entrega" valor={`${item.fornecedor.prazoEntregaDias} dias`} />
+      <Dado rotulo="Em estoque" valor={quantidade(item.quantidade, item.unidade)} />
+      <div className="lg:text-left">
+        <p className="text-[13px] text-texto-2 lg:hidden">Prazo</p>
+        <p className="text-sm font-medium leading-tight" style={{ color: corTom(tom) }}>
+          {prazoCompra(alerta.diasAteComprar)}
+        </p>
+      </div>
+      <div className="lg:text-right" title={ajustado ? `Necessidade: ${quantidade(alerta.quantidadeSugerida, item.unidade)}` : undefined}>
+        <p className="text-[13px] text-texto-2 lg:hidden">Pedir</p>
+        <p className="numero-grande num text-2xl">
+          {inteiro(alerta.quantidadePedido)}
+          <span className="ml-1 text-sm font-normal text-texto-2">{unidade(alerta.quantidadePedido, item.unidade)}</span>
+        </p>
+        {ajustado && <p className="text-[13px] leading-tight text-texto-2">precisa {inteiro(alerta.quantidadeSugerida)}</p>}
+      </div>
+      <div className="col-span-2 flex sm:col-span-1 lg:justify-end">
         <BotaoConcluir
           titulo={item.nome}
           primario={urgencia === "urgente"}
@@ -107,5 +86,14 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
         />
       </div>
     </li>
+  );
+}
+
+function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div>
+      <p className="text-[13px] text-texto-2 lg:hidden">{rotulo}</p>
+      <p className="num text-sm font-medium">{valor}</p>
+    </div>
   );
 }
