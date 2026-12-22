@@ -123,7 +123,7 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
           <span className="text-texto-2">{moedaCurta(alerta.valorParado)} parados</span>
         </div>
         <p className="tv-pequeno truncate text-texto-2">
-          {inteiro(p.quantidade)} un, cobertura {cobertura(alerta.coberturaDias)}, custo financeiro{" "}
+          {inteiro(p.quantidade)} un · {alerta.coberturaDias === null ? "sem venda" : `${inteiro(alerta.coberturaDias)} dias`} · custo{" "}
           {moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}
         </p>
         <p className="tv-pequeno truncate text-critico">{alerta.problema}</p>
