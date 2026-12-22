@@ -107,7 +107,7 @@ h1,
   /* Dentro de cada linha da TV, o texto acompanha a ALTURA da linha (cqh):
      nunca transborda nem sobrepõe, em qualquer tela (inclusive F11). */
   .tv-linha { container-type: size; }
-  .tv-linha .tv-nome { font-size: min(21cqh, 2.2vw); }
+  .tv-linha .tv-nome { font-size: min(28cqh, 2.6vw); }
   .tv-linha .tv-acao { font-size: min(19cqh, 1.85vw); }
   .tv-linha .tv-apoio { font-size: min(15.5cqh, 1.45vw); }
   .tv-linha .tv-pequeno { font-size: min(14.5cqh, 1.3vw); }
