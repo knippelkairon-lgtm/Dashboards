@@ -26,8 +26,10 @@ function BlocoGrupo({
   onAlternar,
   grande,
   renderProduto,
+  acaoGrupo,
 }: {
   g: GrupoTrade;
+  acaoGrupo?: string;
   aberto: boolean;
   onAlternar: () => void;
   grande?: boolean;
@@ -61,6 +63,12 @@ function BlocoGrupo({
           ›
         </span>
       </button>
+      {aberto && acaoGrupo && (
+        <div className="border-t border-borda bg-superficie/40 py-3 pr-2 pl-4 sm:pl-6">
+          <p className="text-[13px] text-texto-2">Sugestão do Agente de IA para o grupo</p>
+          <p className="mt-0.5 text-base font-medium">{acaoGrupo}</p>
+        </div>
+      )}
       {aberto && <ul className="border-t border-borda bg-superficie/40 pl-3 sm:pl-6">{g.alertas.map((a) => renderProduto(a, g))}</ul>}
     </li>
   );
@@ -163,6 +171,7 @@ export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
           <BlocoGrupo
             key={g.grupo}
             g={g}
+            acaoGrupo={dados?.acoesGrupo?.[g.grupo]}
             grande={modoTV}
             aberto={abertosAgora.has(g.grupo)}
             onAlternar={() => alternar(g.grupo)}

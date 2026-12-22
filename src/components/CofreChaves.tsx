@@ -42,8 +42,13 @@ function CofreIndisponivel() {
   );
 }
 
-function Aviso({ children, tom = "aviso" }: { children: React.ReactNode; tom?: "aviso" | "critico" }) {
-  const cor = tom === "critico" ? "border-critico/40 bg-critico/10 text-critico" : "border-aviso/40 bg-aviso/10 text-aviso";
+function Aviso({ children, tom = "aviso" }: { children: React.ReactNode; tom?: "aviso" | "critico" | "ok" }) {
+  const cor =
+    tom === "critico"
+      ? "border-critico/40 bg-critico/10 text-critico"
+      : tom === "ok"
+        ? "border-ok/40 bg-ok/10 text-ok-texto"
+        : "border-aviso/40 bg-aviso/10 text-aviso";
   return <p className={`rounded-lg border px-4 py-3 text-sm ${cor}`}>{children}</p>;
 }
 
@@ -178,8 +183,43 @@ function Cofre() {
           </ul>
         </details>
       )}
+      <AgenteIA chamar={chamar} />
       <GestaoUsuarios chamar={chamarUsuarios} />
     </div>
+  );
+}
+
+/** Gera de novo as sugestões do Trade Marketing na hora (normalmente roda sozinho às 7h e às 13h). */
+function AgenteIA({
+  chamar,
+}: {
+  chamar: (metodo: "POST", corpo?: object, url?: string) => Promise<{ ok: boolean; erro?: string; mensagem?: string }>;
+}) {
+  const [rodando, setRodando] = useState(false);
+  const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
+  return (
+    <section className="flex flex-col gap-2 border-t border-borda pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-medium">Agente de IA do Trade Marketing</p>
+          <p className="text-sm text-texto-2">Gera as sugestões sozinho às 7h e às 13h, só para o que mudou. Use o botão para gerar tudo agora.</p>
+        </div>
+        <button
+          disabled={rodando}
+          onClick={async () => {
+            setRodando(true);
+            setResultado(null);
+            const r = await chamar("POST", undefined, "/api/admin/agente");
+            setResultado({ ok: r.ok, texto: r.ok ? (r.mensagem ?? "Pronto.") : (r.erro ?? "Falhou") });
+            setRodando(false);
+          }}
+          className="min-h-10 rounded border border-borda-forte px-4 py-2 text-sm hover:bg-superficie-2 disabled:opacity-50"
+        >
+          {rodando ? "Gerando… (pode levar 1 a 2 minutos)" : "Gerar sugestões agora"}
+        </button>
+      </div>
+      {resultado && <Aviso tom={resultado.ok ? "ok" : "critico"}>{resultado.texto}</Aviso>}
+    </section>
   );
 }
 

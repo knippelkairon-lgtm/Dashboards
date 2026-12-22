@@ -1,6 +1,8 @@
 // Sincronização Sankhya -> Supabase.
 // Roda sozinha às 7h e às 13h (horário de Brasília) pelo agendador da Vercel (vercel.json → schedules).
+import { obterPainelTrade } from "@/lib/dados";
 import { obterSegredo } from "@/lib/servidor/segredos";
+import { gerarSugestoesTrade, textoResumoIA } from "@/lib/servidor/sugestoes";
 import { supabaseAdmin, supabaseConfigurado } from "@/lib/servidor/supabase-admin";
 
 export const maxDuration = 300;
@@ -12,9 +14,15 @@ interface Resultado {
 
 async function sincronizar(): Promise<Resultado> {
   const sankhyaUrl = await obterSegredo("SANKHYA_URL").catch(() => null);
-  if (!sankhyaUrl) return { ok: false, mensagem: "Chaves do Sankhya ainda não cadastradas. Painéis seguem com dados de exemplo." };
-  // TODO (fase Sankhya): rodar as consultas do dashboard do Rogers e gravar no Supabase.
-  return { ok: false, mensagem: "Leitura do Sankhya ainda não construída. Painéis seguem com dados de exemplo." };
+  // TODO (fase Sankhya): rodar as consultas do Sankhya e gravar no Supabase antes do agente.
+  const sankhya = sankhyaUrl
+    ? "Leitura do Sankhya ainda não construída."
+    : "Chaves do Sankhya ainda não cadastradas.";
+
+  // Agente de IA: gera as sugestões do Trade Marketing com os dados atuais (só o que mudou).
+  const painel = await obterPainelTrade();
+  const ia = await gerarSugestoesTrade(painel.alertas);
+  return { ok: Boolean(ia && !ia.falhas.length), mensagem: `${sankhya} ${textoResumoIA(ia)}` };
 }
 
 export async function POST(req: Request) {
