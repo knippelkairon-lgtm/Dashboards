@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
-import { cobertura, hora, inteiro, moedaCurta } from "@/lib/formato";
+import { cobertura, hora, inteiro, moeda, moedaCurta } from "@/lib/formato";
+import { agruparPorGrupo, type GrupoTrade } from "@/lib/regras-trade";
 import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
 import { Logo } from "../Logo";
@@ -13,7 +14,9 @@ import { usePainel } from "../usePainel";
  * A partir de 1024px: tela fixa, sem rolagem, uma linha por produto em 4 colunas.
  * Abaixo disso (celular, tablet em pé): um cartão por produto, empilhados, com rolagem.
  */
-const MAXIMO_NA_TELA = 5;
+/** Altura disponível por página, em "linhas de produto". A faixa do grupo vale ALTURA_GRUPO. */
+const CAPACIDADE = 5.6;
+const ALTURA_GRUPO = 0.55;
 /** Com mais produtos do que cabem, a TV passa para a próxima página sozinha. */
 const ROTACAO_MS = 15_000;
 // TV não tem mouse: sem coluna de "Concluir".
@@ -120,7 +123,7 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
           <span className="text-texto-2">{moedaCurta(alerta.valorParado)} parados</span>
         </div>
         <p className="tv-pequeno truncate text-texto-2">
-          {p.grupo}, {inteiro(p.quantidade)} un, cobertura {cobertura(alerta.coberturaDias)}, custo financeiro{" "}
+          {inteiro(p.quantidade)} un, cobertura {cobertura(alerta.coberturaDias)}, custo financeiro{" "}
           {moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}
         </p>
         <p className="tv-pequeno truncate text-critico">{alerta.problema}</p>
@@ -144,12 +147,79 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
   );
 }
 
+type Entrada = { tipo: "grupo"; g: GrupoTrade; continua: boolean } | { tipo: "produto"; a: AlertaTrade };
+
+/** Monta as páginas da TV: cada grupo aparece com a sua faixa e, logo abaixo, os seus produtos. */
+function paginar(grupos: GrupoTrade[]): Entrada[][] {
+  const paginas: Entrada[][] = [];
+  let atual: Entrada[] = [];
+  let usado = 0;
+  for (const g of grupos) {
+    let precisaFaixa = true;
+    let jaComecou = false;
+    for (const a of g.alertas) {
+      const precisa = 1 + (precisaFaixa ? ALTURA_GRUPO : 0);
+      if (usado + precisa > CAPACIDADE && atual.length) {
+        paginas.push(atual);
+        atual = [];
+        usado = 0;
+        precisaFaixa = true;
+      }
+      if (precisaFaixa) {
+        atual.push({ tipo: "grupo", g, continua: jaComecou });
+        usado += ALTURA_GRUPO;
+        precisaFaixa = false;
+      }
+      atual.push({ tipo: "produto", a });
+      usado += 1;
+      jaComecou = true;
+    }
+  }
+  if (atual.length) paginas.push(atual);
+  return paginas;
+}
+
+/** Faixa do grupo de produto: resumo da categoria, sem precisar clicar. */
+function FaixaGrupo({ g, continua }: { g: GrupoTrade; continua: boolean }) {
+  const tom = TOM[g.gravidade];
+  const custo = g.custoFinanceiro ?? g.custoFinanceiroMes;
+  return (
+    <li className="tv-grupo relative mt-4 flex min-h-0 flex-wrap items-center gap-x-[2.2vw] gap-y-1 border-t-2 border-borda-forte bg-superficie py-3 pl-4 lg:mt-0 lg:flex-nowrap lg:py-0 lg:pl-[1.4vw]">
+      <div className="flex min-w-0 flex-1 items-baseline gap-x-3 lg:gap-x-[1.2vw]">
+        <p className="tv-g-nome truncate font-semibold">
+          {g.grupo}
+          {continua && <span className="font-normal text-texto-2"> (continuação)</span>}
+        </p>
+        <Tag tom={tom}>
+          <span className="tv-g-apoio">{NOME[g.gravidade]}</span>
+        </Tag>
+        <span className="tv-g-apoio whitespace-nowrap text-texto-2">
+          {g.alertas.length} {g.alertas.length === 1 ? "produto" : "produtos"}
+        </span>
+      </div>
+      <Numero rotulo="Valor parado" valor={moedaCurta(g.valorParado)} />
+      <Numero rotulo="Cobertura" valor={cobertura(g.coberturaDias)} />
+      <Numero rotulo={g.coberturaDias === null ? "Custo financeiro / 30 dias" : "Custo financeiro"} valor={moeda(custo)} destaque />
+    </li>
+  );
+}
+
+function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
+  return (
+    <p className="tv-g-apoio num shrink-0 whitespace-nowrap pr-[1.4vw]">
+      <span className="text-texto-2">{rotulo} </span>
+      <span className={`font-semibold ${destaque ? "text-serio" : "text-texto"}`}>{valor}</span>
+    </p>
+  );
+}
+
 export function TelaTradeTV() {
   const { dados, erro } = usePainel<PainelTrade>("/api/trade");
   const registros = useRegistros();
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
-  const paginas = Math.max(1, Math.ceil(ativos.length / MAXIMO_NA_TELA));
+  const todasPaginas = useMemo(() => paginar(agruparPorGrupo(ativos)), [ativos]);
+  const paginas = Math.max(1, todasPaginas.length);
   const [pagina, setPagina] = useState(0);
   useEffect(() => {
     if (paginas <= 1) return;
@@ -157,7 +227,13 @@ export function TelaTradeTV() {
     return () => clearInterval(t);
   }, [paginas]);
   const atual = pagina % paginas;
-  const naTela = ativos.slice(atual * MAXIMO_NA_TELA, (atual + 1) * MAXIMO_NA_TELA);
+  const naTela = todasPaginas[atual] ?? [];
+  // Altura de cada linha (faixa de grupo é mais baixa); a sobra fica no fim, sem esticar as linhas.
+  const usado = naTela.reduce((s, e) => s + (e.tipo === "grupo" ? ALTURA_GRUPO : 1), 0);
+  const linhasGrade = [
+    ...naTela.map((e) => `minmax(0, ${e.tipo === "grupo" ? ALTURA_GRUPO : 1}fr)`),
+    `minmax(0, ${Math.max(0, CAPACIDADE - usado)}fr)`,
+  ].join(" ");
 
   useEffect(() => {
     if (dados) marcarVistos(dados.alertas.map((a) => a.id));
@@ -179,7 +255,7 @@ export function TelaTradeTV() {
       </header>
 
       <div className={`tv-pequeno hidden gap-[2.2vw] pb-[0.8vh] pl-[1.4vw] text-texto-2 lg:grid ${COLUNAS}`}>
-        <span>Produto parado ou vendendo menos</span>
+        <span>Grupo e produto parado ou vendendo menos</span>
         <span>Vendas nas últimas 8 semanas. Tracejado: ritmo de antes</span>
         <span className="text-dourado">O que fazer e o risco</span>
       </div>
@@ -193,12 +269,17 @@ export function TelaTradeTV() {
         <p className="tv-nome flex items-center justify-center py-16 text-texto-2">Nenhum produto parado agora.</p>
       ) : (
         <ul
-          className="flex min-h-0 flex-col border-b border-borda lg:grid"
-          style={{ gridTemplateRows: `repeat(${MAXIMO_NA_TELA}, minmax(0, 1fr))` }}
+          className="flex min-h-0 flex-col lg:grid"
+          style={{ gridTemplateRows: linhasGrade }}
         >
-          {naTela.map((a) => (
-            <Linha key={a.id} alerta={a} />
-          ))}
+          {naTela.map((e) =>
+            e.tipo === "grupo" ? (
+              <FaixaGrupo key={`g-${e.g.grupo}`} g={e.g} continua={e.continua} />
+            ) : (
+              <Linha key={e.a.id} alerta={e.a} />
+            ),
+          )}
+          <li aria-hidden className="hidden border-t border-borda lg:block" />
         </ul>
       )}
 

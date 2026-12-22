@@ -116,6 +116,14 @@ h1,
   .tv-linha .tv-grafico { height: min(42cqh, 5.5vw); }
 }
 .tv-risco { font-size: 14px; }
+.tv-g-nome { font-size: 20px; }
+.tv-g-apoio { font-size: 14px; }
+@media (min-width: 1024px) {
+  /* Faixa do grupo: texto acompanha a altura da faixa, como nas linhas */
+  .tv-grupo { container-type: size; }
+  .tv-grupo .tv-g-nome { font-size: min(42cqh, 2.2vw); }
+  .tv-grupo .tv-g-apoio { font-size: min(30cqh, 1.45vw); }
+}
 
 :focus-visible {
   outline: 2px solid var(--dourado);
