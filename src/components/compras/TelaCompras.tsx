@@ -118,8 +118,10 @@ export function TelaCompras() {
         onAtualizar={atualizar}
       />
 
-      <SeletorEstoque valor={estoque} onMudar={setEscolhido} alertas={ativos} />
+      {dados ? <SeletorEstoque valor={estoque} onMudar={setEscolhido} alertas={ativos} /> : <div className="h-[100px]" aria-hidden />}
 
+      {dados && (
+      <>
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px] text-texto-2">
         <p>
           <span className="text-texto">{NOMES_ESTOQUE[estoque]}</span>: {kpis.total} {kpis.total === 1 ? "item" : "itens"} em alerta
@@ -139,6 +141,8 @@ export function TelaCompras() {
         <span className="text-right">Pedir</span>
         <span />
       </div>
+      </>
+      )}
 
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
       {!erro && dados && visiveis.length === 0 && <Vazio>Nada para comprar agora no estoque de {NOMES_ESTOQUE[estoque]}.</Vazio>}
