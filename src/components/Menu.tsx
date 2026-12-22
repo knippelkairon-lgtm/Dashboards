@@ -7,7 +7,7 @@ import { useSessao } from "./Sessao";
 
 const ITENS = [
   { href: "/compras", rotulo: "Assistente de Compras", curto: "Compras" },
-  { href: "/trade", rotulo: "Dash Trade", curto: "Trade" },
+  { href: "/trade", rotulo: "Trade Marketing", curto: "Trade" },
   { href: "/relatorios", rotulo: "Relatórios", curto: "Relatórios" },
   { href: "/configuracoes", rotulo: "Configurações", curto: "Ajustes" },
 ];
@@ -74,7 +74,7 @@ export function Menu() {
       <div className="mt-auto hidden flex-col gap-4 md:flex">
         {veTV && (
           <Link href="/tv" target="_blank" className="text-sm text-texto-2 underline-offset-4 hover:text-dourado hover:underline">
-            Abrir Dash Trade na TV
+            Abrir Trade Marketing na TV
           </Link>
         )}
         {usuario && (

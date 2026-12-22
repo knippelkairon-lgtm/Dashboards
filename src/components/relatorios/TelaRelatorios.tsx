@@ -42,7 +42,7 @@ function exportarCSV(linhas: RegistroAcao[]) {
   const cab = ["Concluído em", "Tela", "Estoque", "Alerta", "Urgência", "O que foi feito", "Quem", "Tempo de resposta (h)"];
   const corpo = linhas.map((r) => [
     dataHora(r.concluidoEm),
-    r.tela === "compras" ? "Assistente de Compras" : "Dash Trade",
+    r.tela === "compras" ? "Assistente de Compras" : "Trade Marketing",
     nomeEstoque(r),
     r.titulo,
     r.urgencia,
@@ -136,7 +136,7 @@ export function TelaRelatorios() {
         opcoes={[
           { valor: "todas", rotulo: "Todas as telas" },
           { valor: "compras", rotulo: "Assistente de Compras" },
-          { valor: "trade", rotulo: "Dash Trade" },
+          { valor: "trade", rotulo: "Trade Marketing" },
         ]}
       />
 
@@ -163,7 +163,7 @@ export function TelaRelatorios() {
         <Vazio>
           {datasInvertidas
             ? "Ajuste as datas: a inicial precisa ser antes da final."
-            : "Nenhum alerta concluído nesse período. Cada \"Concluir\" no Compras ou no Dash Trade aparece aqui."}
+            : "Nenhum alerta concluído nesse período. Cada \"Concluir\" no Compras ou no Trade Marketing aparece aqui."}
         </Vazio>
       ) : (
         <>

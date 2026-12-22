@@ -36,6 +36,14 @@ export function quantidade(qtd: number, un: string): string {
   return `${inteiro(qtd)} ${unidade(qtd, un)}`;
 }
 
+/** "120 dias", "1.000 dias (2,7 anos)", "Sem venda" */
+export function cobertura(dias: number | null): string {
+  if (dias === null) return "Sem venda";
+  const d = Math.round(dias);
+  const base = `${d.toLocaleString("pt-BR")} ${d === 1 ? "dia" : "dias"}`;
+  return d >= 365 ? `${base} (${numFmt.format(d / 365)} anos)` : base;
+}
+
 export function porcentagem(v: number): string {
   return `${Math.round(v * 100)}%`;
 }

@@ -13,6 +13,7 @@ export const REGRAS_PADRAO: RegrasNegocio = {
   coberturaAlvoDias: 30,
   margemMinima: 0.25,
   descontoMaximo: 0.2,
+  taxaSelicAnual: 0.145,
 };
 
 /** A partir de quantos dias de folga um item entra na lista de Compras. */

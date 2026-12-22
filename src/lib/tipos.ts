@@ -63,6 +63,8 @@ export type Gravidade = "critico" | "alto" | "medio";
 export interface ProdutoTrade {
   codigo: string;
   nome: string;
+  /** Grupo de produto no Sankhya (ex.: Calça jeans, Bota). As ações de marketing são por grupo. */
+  grupo: string;
   estoque: TipoEstoque;
   quantidade: number;
   custoUnitario: number;
@@ -80,6 +82,14 @@ export interface AlertaTrade {
   problema: string;
   valorParado: number;
   margemAtual: number;
+  /** Venda média por dia (últimas 4 semanas). */
+  vendaDiaria: number;
+  /** Dias de venda que o estoque atual cobre. null = sem venda recente (não dá para calcular). */
+  coberturaDias: number | null;
+  /** Quanto o dinheiro parado renderia na Selic durante a cobertura. null quando não há cobertura. */
+  custoFinanceiro: number | null;
+  /** Mesmo custo, a cada 30 dias (serve quando não há venda). */
+  custoFinanceiroMes: number;
   acao: string;
   risco: string;
   nivelRisco: "baixo" | "medio" | "alto";
@@ -104,4 +114,5 @@ export interface RegrasNegocio {
   coberturaAlvoDias: number; // quantos dias a compra deve cobrir
   margemMinima: number; // ex.: 0.25 = 25% (trava das sugestões do Trade)
   descontoMaximo: number; // ex.: 0.20 = 20%
+  taxaSelicAnual: number; // ex.: 0.145 = 14,5% ao ano (custo do dinheiro parado em estoque)
 }

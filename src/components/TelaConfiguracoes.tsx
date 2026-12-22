@@ -10,7 +10,7 @@ type Status = { sankhya: boolean; supabase: boolean; claude: boolean; cofre: boo
 const INTEGRACOES: { chave: Exclude<keyof Status, "cofre">; nome: string; para: string }[] = [
   { chave: "sankhya", nome: "Sankhya (API)", para: "Puxar estoque, vendas, fornecedores e custos." },
   { chave: "supabase", nome: "Supabase", para: "Guardar os dados sincronizados, os alertas concluídos e o login." },
-  { chave: "claude", nome: "Claude (IA)", para: "Escrever as ações recomendadas do Dash Trade, com análise de risco." },
+  { chave: "claude", nome: "Claude (IA)", para: "Escrever as ações recomendadas do Trade Marketing, com análise de risco." },
 ];
 
 export function TelaConfiguracoes() {
@@ -27,6 +27,10 @@ export function TelaConfiguracoes() {
     { rotulo: "Cada compra deve cobrir", valor: `${REGRAS_PADRAO.coberturaAlvoDias} dias` },
     { rotulo: "Margem mínima nas promoções (Trade)", valor: porcentagem(REGRAS_PADRAO.margemMinima) },
     { rotulo: "Desconto máximo (Trade)", valor: porcentagem(REGRAS_PADRAO.descontoMaximo) },
+    {
+      rotulo: "Custo financeiro do estoque parado (Selic)",
+      valor: `${(REGRAS_PADRAO.taxaSelicAnual * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao ano`,
+    },
     { rotulo: "Ajustes de estoque", valor: "Desconsiderados" },
     { rotulo: "Alerta concluído volta a aparecer depois de", valor: "7 dias, se o problema continuar" },
   ];

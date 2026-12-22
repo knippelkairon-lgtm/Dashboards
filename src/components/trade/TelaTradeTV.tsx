@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
-import { hora, inteiro, moedaCurta, porcentagem } from "@/lib/formato";
+import { cobertura, hora, inteiro, moedaCurta } from "@/lib/formato";
 import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
 import { Logo } from "../Logo";
@@ -9,7 +9,7 @@ import { corTom, Tag, type Tom } from "../ui";
 import { usePainel } from "../usePainel";
 
 /**
- * Dash Trade para a TV.
+ * Trade Marketing para a TV.
  * A partir de 1024px: tela fixa, sem rolagem, uma linha por produto em 4 colunas.
  * Abaixo disso (celular, tablet em pé): um cartão por produto, empilhados, com rolagem.
  */
@@ -18,7 +18,6 @@ const MAXIMO_NA_TELA = 5;
 const ROTACAO_MS = 15_000;
 // TV não tem mouse: sem coluna de "Concluir".
 const COLUNAS = "lg:grid-cols-[minmax(0,3.6fr)_minmax(0,3.2fr)_minmax(0,8fr)]";
-const NOME_ESTOQUE_CURTO: Record<string, string> = { loja: "Loja", revenda: "Revenda", almoxarifado: "Almoxarifado", materia_prima: "Matéria-prima" };
 
 const TOM: Record<Gravidade, Tom> = { critico: "critico", alto: "serio", medio: "aviso" };
 const NOME: Record<Gravidade, string> = { critico: "Urgente", alto: "Atenção", medio: "Monitorar" };
@@ -121,7 +120,8 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
           <span className="text-texto-2">{moedaCurta(alerta.valorParado)} parados</span>
         </div>
         <p className="tv-pequeno truncate text-texto-2">
-          {NOME_ESTOQUE_CURTO[p.estoque] ?? p.estoque}, {inteiro(p.quantidade)} un em estoque, margem {porcentagem(alerta.margemAtual)}
+          {p.grupo}, {inteiro(p.quantidade)} un, cobertura {cobertura(alerta.coberturaDias)}, custo financeiro{" "}
+          {moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}
         </p>
         <p className="tv-pequeno truncate text-critico">{alerta.problema}</p>
       </div>
@@ -170,7 +170,7 @@ export function TelaTradeTV() {
           <span className="tv-logo flex">
             <Logo altura="100%" />
           </span>
-          <h1 className="tv-titulo border-l border-borda pl-4 whitespace-nowrap lg:pl-[2.5vw]">Dash Trade</h1>
+          <h1 className="tv-titulo border-l border-borda pl-4 whitespace-nowrap lg:pl-[2.5vw]">Trade Marketing</h1>
         </div>
         <div className="shrink-0 text-right">
           <Relogio />

@@ -5,7 +5,7 @@ export type TelaRegistro = "compras" | "trade";
 
 export const PAPEIS: { id: Papel; rotulo: string; descricao: string }[] = [
   { id: "compras", rotulo: "Compras", descricao: "Assistente de Compras" },
-  { id: "trade", rotulo: "Vendas / MKT", descricao: "Dash Trade e TV" },
+  { id: "trade", rotulo: "Vendas / MKT", descricao: "Trade Marketing e TV" },
   { id: "tv", rotulo: "TV", descricao: "Só a tela da TV, fica sempre conectada" },
   { id: "chefia", rotulo: "Chefia", descricao: "Todas as telas e relatórios" },
   { id: "admin", rotulo: "Administrador", descricao: "Tudo, inclusive chaves e usuários" },

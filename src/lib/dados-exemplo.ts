@@ -28,12 +28,16 @@ export const ITENS_ESTOQUE_EXEMPLO: ItemEstoque[] = [
 ];
 
 const produtos: Record<string, ProdutoTrade> = {
-  verao: { codigo: "6001", nome: "Camiseta Estampada Verão", estoque: "loja", quantidade: 310, custoUnitario: 42, precoVenda: 129, diasSemVenda: 4, variacaoVendas: -0.52, periodoVariacao: "mes", vendasSemanais: [48, 52, 45, 41, 30, 24, 19, 14] },
-  regata: { codigo: "6002", nome: "Regata Básica Branca", estoque: "revenda", quantidade: 260, custoUnitario: 19, precoVenda: 59, diasSemVenda: 20, variacaoVendas: -1, periodoVariacao: "mes", vendasSemanais: [12, 10, 9, 7, 3, 0, 0, 0] },
-  oversized: { codigo: "6003", nome: "Camiseta Oversized Off-White", estoque: "loja", quantidade: 140, custoUnitario: 46, precoVenda: 149, diasSemVenda: 12, variacaoVendas: -0.71, periodoVariacao: "mes", vendasSemanais: [14, 16, 13, 11, 8, 4, 1, 0] },
-  polo: { codigo: "6004", nome: "Polo Piquet Marinho", estoque: "loja", quantidade: 95, custoUnitario: 55, precoVenda: 169, diasSemVenda: 3, variacaoVendas: -0.38, periodoVariacao: "mes", vendasSemanais: [22, 21, 23, 20, 17, 15, 14, 13] },
-  manga: { codigo: "6005", nome: "Manga Longa Algodão Preta", estoque: "revenda", quantidade: 380, custoUnitario: 32, precoVenda: 99, diasSemVenda: 6, variacaoVendas: -0.15, periodoVariacao: "mes", vendasSemanais: [9, 8, 9, 7, 8, 7, 6, 6] },
-  dryfit: { codigo: "6006", nome: "Camiseta Dry Fit Grafite", estoque: "loja", quantidade: 70, custoUnitario: 38, precoVenda: 119, diasSemVenda: 2, variacaoVendas: -0.25, periodoVariacao: "semana", vendasSemanais: [11, 12, 10, 12, 11, 12, 12, 9] },
+  verao: { codigo: "6001", nome: "Camiseta Estampada Verão", grupo: "Camisetas", estoque: "loja", quantidade: 310, custoUnitario: 42, precoVenda: 129, diasSemVenda: 4, variacaoVendas: -0.52, periodoVariacao: "mes", vendasSemanais: [48, 52, 45, 41, 30, 24, 19, 14] },
+  regata: { codigo: "6002", nome: "Regata Básica Branca", grupo: "Regatas", estoque: "revenda", quantidade: 260, custoUnitario: 19, precoVenda: 59, diasSemVenda: 20, variacaoVendas: -1, periodoVariacao: "mes", vendasSemanais: [12, 10, 9, 7, 3, 0, 0, 0] },
+  oversized: { codigo: "6003", nome: "Camiseta Oversized Off-White", grupo: "Camisetas", estoque: "loja", quantidade: 140, custoUnitario: 46, precoVenda: 149, diasSemVenda: 12, variacaoVendas: -0.71, periodoVariacao: "mes", vendasSemanais: [14, 16, 13, 11, 8, 4, 1, 0] },
+  polo: { codigo: "6004", nome: "Polo Piquet Marinho", grupo: "Polos", estoque: "loja", quantidade: 95, custoUnitario: 55, precoVenda: 169, diasSemVenda: 3, variacaoVendas: -0.38, periodoVariacao: "mes", vendasSemanais: [22, 21, 23, 20, 17, 15, 14, 13] },
+  manga: { codigo: "6005", nome: "Manga Longa Algodão Preta", grupo: "Manga longa", estoque: "revenda", quantidade: 380, custoUnitario: 32, precoVenda: 99, diasSemVenda: 6, variacaoVendas: -0.15, periodoVariacao: "mes", vendasSemanais: [9, 8, 9, 7, 8, 7, 6, 6] },
+  dryfit: { codigo: "6006", nome: "Camiseta Dry Fit Grafite", grupo: "Camisetas", estoque: "loja", quantidade: 70, custoUnitario: 38, precoVenda: 119, diasSemVenda: 2, variacaoVendas: -0.25, periodoVariacao: "semana", vendasSemanais: [11, 12, 10, 12, 11, 12, 12, 9] },
+  jeansSlim44: { codigo: "6101", nome: "Calça Jeans Slim Azul Escuro, tam. 44", grupo: "Calça jeans", estoque: "loja", quantidade: 85, custoUnitario: 79, precoVenda: 229, diasSemVenda: 9, variacaoVendas: -0.6, periodoVariacao: "mes", vendasSemanais: [8, 7, 8, 6, 4, 3, 2, 1] },
+  jeansSlim46: { codigo: "6102", nome: "Calça Jeans Slim Azul Escuro, tam. 46", grupo: "Calça jeans", estoque: "loja", quantidade: 60, custoUnitario: 79, precoVenda: 229, diasSemVenda: 15, variacaoVendas: -1, periodoVariacao: "mes", vendasSemanais: [4, 3, 3, 2, 0, 0, 0, 0] },
+  jeansReta42: { codigo: "6103", nome: "Calça Jeans Reta Black, tam. 42", grupo: "Calça jeans", estoque: "revenda", quantidade: 120, custoUnitario: 72, precoVenda: 199, diasSemVenda: 5, variacaoVendas: -0.33, periodoVariacao: "mes", vendasSemanais: [10, 11, 9, 10, 8, 7, 6, 6] },
+  bota41: { codigo: "6201", nome: "Bota Couro Cano Curto Café, tam. 41", grupo: "Botas", estoque: "loja", quantidade: 48, custoUnitario: 160, precoVenda: 449, diasSemVenda: 11, variacaoVendas: -0.55, periodoVariacao: "mes", vendasSemanais: [5, 4, 5, 4, 3, 2, 1, 1] },
 };
 
 type Sugestao = Pick<AlertaTrade, "acao" | "risco" | "nivelRisco">;
@@ -45,6 +49,10 @@ export const SUGESTOES_EXEMPLO: Record<string, Sugestao> = {
   "6003": { acao: "Leve 3, pague 2 só na loja física, limitado a 30 unidades.", risco: "Pode reduzir as vendas pelo preço cheio. Margem efetiva cai para 54% na promoção; seguro, mas não estender além de 30 peças.", nivelRisco: "medio" },
   "6004": { acao: "Post patrocinado no Instagram com verba de R$ 300, foco em público corporativo.", risco: "Sem risco de margem. Queda parece sazonal (fim de ano); reavaliar em 15 dias antes de qualquer desconto.", nivelRisco: "baixo" },
   "6005": { acao: "Oferecer aos lojistas parceiros com 10% de desconto no atacado.", risco: "Libera cerca de R$ 12 mil parados antes do verão. Conferir estoque dos lojistas para não sobrecarregar a revenda.", nivelRisco: "baixo" },
+  "6101": { acao: "Campanha da categoria Calça jeans: 2ª peça com 15% off na loja, por 10 dias.", risco: "Margem na 2ª peça fica em 58%, acima do mínimo. Tamanho 46 está sem giro: priorizar na vitrine.", nivelRisco: "baixo" },
+  "6102": { acao: "Incluir na campanha de Calça jeans e oferecer ajuste de barra grátis.", risco: "Tamanho com pouca procura: não recomprar a grade 46 até o estoque girar.", nivelRisco: "medio" },
+  "6103": { acao: "Destaque no Instagram junto com a campanha de Calça jeans, sem desconto.", risco: "Queda moderada; desconto agora reduziria margem sem necessidade.", nivelRisco: "baixo" },
+  "6201": { acao: "Vitrine de inverno antecipada para Botas, com kit bota + meia por R$ 469.", risco: "Produto de alto custo: cada mês parado pesa no caixa. Margem do kit 62%.", nivelRisco: "medio" },
   "6006": { acao: "Vitrine em destaque na loja física e reposicionar perto do provador.", risco: "Sem custo. Queda de uma semana só pode ser ruído; não fazer promoção ainda.", nivelRisco: "baixo" },
 };
 
