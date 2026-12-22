@@ -59,11 +59,11 @@ function diasAtras(dias: number, hora = 9): string {
 
 /** Histórico de exemplo para o relatório não aparecer vazio. */
 export const HISTORICO_EXEMPLO: RegistroAcao[] = [
-  { id: "h1", alertaId: "ex-1", tela: "compras", titulo: "Tecido Algodão Premium Off-White", urgencia: "URGENTE", criadoEm: diasAtras(3, 8), concluidoEm: diasAtras(3, 15), oQueFoiFeito: "Pedido de 1.200 m na Malharia Santa Clara", usuario: "Rogers" },
-  { id: "h2", alertaId: "ex-2", tela: "compras", titulo: "Etiqueta Bordada BRK", urgencia: "ATENÇÃO", criadoEm: diasAtras(6, 8), concluidoEm: diasAtras(4, 11), oQueFoiFeito: "Comprou 2.000 un junto com linhas para fechar o mínimo", usuario: "Rogers" },
-  { id: "h3", alertaId: "ex-3", tela: "compras", titulo: "Tinta Plastisol Preta", urgencia: "URGENTE", criadoEm: diasAtras(9, 8), concluidoEm: diasAtras(8, 10), oQueFoiFeito: "Pedido de 80 kg na Tinturaria Vale Azul", usuario: "Rogers" },
-  { id: "h4", alertaId: "ex-4", tela: "compras", titulo: "Embalagem Caixa Presente", urgencia: "MONITORAR", criadoEm: diasAtras(14, 8), concluidoEm: diasAtras(10, 16), oQueFoiFeito: "Comprou o mínimo de 1.000 un", usuario: "Rogers" },
-  { id: "h5", alertaId: "ex-5", tela: "trade", titulo: "Camiseta Listrada Navy", urgencia: "CRÍTICO", criadoEm: diasAtras(5, 9), concluidoEm: diasAtras(4, 14), oQueFoiFeito: "Campanha leve 3 pague 2 na loja", usuario: "Vendas" },
-  { id: "h6", alertaId: "ex-6", tela: "trade", titulo: "Moletom Cinza Mescla", urgencia: "ALTO", criadoEm: diasAtras(12, 9), concluidoEm: diasAtras(9, 17), oQueFoiFeito: "Post patrocinado + vitrine", usuario: "Marketing" },
-  { id: "h7", alertaId: "ex-7", tela: "compras", titulo: "Camiseta Lisa Básica Preta", urgencia: "URGENTE", criadoEm: diasAtras(18, 8), concluidoEm: diasAtras(16, 9), oQueFoiFeito: "Pedido de 400 un na Têxtil Nordeste", usuario: "Rogers" },
+  { id: "h1", alertaId: "compra-materia_prima-ex1", tela: "compras", titulo: "Tecido Algodão Premium Off-White", urgencia: "URGENTE", criadoEm: diasAtras(3, 8), concluidoEm: diasAtras(3, 15), oQueFoiFeito: "Pedido de 1.200 m na Malharia Santa Clara", usuario: "Rogers" },
+  { id: "h2", alertaId: "compra-almoxarifado-ex2", tela: "compras", titulo: "Etiqueta Bordada BRK", urgencia: "ATENÇÃO", criadoEm: diasAtras(6, 8), concluidoEm: diasAtras(4, 11), oQueFoiFeito: "Comprou 2.000 un junto com linhas para fechar o mínimo", usuario: "Rogers" },
+  { id: "h3", alertaId: "compra-materia_prima-ex3", tela: "compras", titulo: "Tinta Plastisol Preta", urgencia: "URGENTE", criadoEm: diasAtras(9, 8), concluidoEm: diasAtras(8, 10), oQueFoiFeito: "Pedido de 80 kg na Tinturaria Vale Azul", usuario: "Rogers" },
+  { id: "h4", alertaId: "compra-almoxarifado-ex4", tela: "compras", titulo: "Embalagem Caixa Presente", urgencia: "MONITORAR", criadoEm: diasAtras(14, 8), concluidoEm: diasAtras(10, 16), oQueFoiFeito: "Comprou o mínimo de 1.000 un", usuario: "Rogers" },
+  { id: "h5", alertaId: "trade-loja-ex5", tela: "trade", titulo: "Camiseta Listrada Navy", urgencia: "CRÍTICO", criadoEm: diasAtras(5, 9), concluidoEm: diasAtras(4, 14), oQueFoiFeito: "Campanha leve 3 pague 2 na loja", usuario: "Vendas" },
+  { id: "h6", alertaId: "trade-revenda-ex6", tela: "trade", titulo: "Moletom Cinza Mescla", urgencia: "ALTO", criadoEm: diasAtras(12, 9), concluidoEm: diasAtras(9, 17), oQueFoiFeito: "Post patrocinado + vitrine", usuario: "Marketing" },
+  { id: "h7", alertaId: "compra-revenda-ex7", tela: "compras", titulo: "Camiseta Lisa Básica Preta", urgencia: "URGENTE", criadoEm: diasAtras(18, 8), concluidoEm: diasAtras(16, 9), oQueFoiFeito: "Pedido de 400 un na Têxtil Nordeste", usuario: "Rogers" },
 ];

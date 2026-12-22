@@ -2,12 +2,18 @@
 import { useMemo, useState } from "react";
 import { dataHora, duracao, inteiro } from "@/lib/formato";
 import { historicoCompleto, useModoRegistros, useRegistros } from "@/lib/registro";
-import { horasResposta, mediaHoras } from "@/lib/sla";
-import type { RegistroAcao } from "@/lib/tipos";
+import { estoqueDoRegistro, horasResposta, mediaHoras } from "@/lib/sla";
+import { ESTOQUES_COMPRAS, NOMES_ESTOQUE, type RegistroAcao, type TipoEstoque } from "@/lib/tipos";
 import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
 
 type Periodo = "mes" | "mes_passado" | "7d" | "30d" | "personalizado";
 type Tela = "todas" | RegistroAcao["tela"];
+type FiltroEstoque = "todos" | TipoEstoque;
+
+function nomeEstoque(r: RegistroAcao): string {
+  const e = estoqueDoRegistro(r);
+  return e ? NOMES_ESTOQUE[e] : "—";
+}
 
 function paraInput(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -33,10 +39,11 @@ function intervalo(periodo: Periodo, inicio: string, fim: string): [Date, Date] 
 }
 
 function exportarCSV(linhas: RegistroAcao[]) {
-  const cab = ["Concluído em", "Tela", "Alerta", "Urgência", "O que foi feito", "Quem", "Tempo de resposta (h)"];
+  const cab = ["Concluído em", "Tela", "Estoque", "Alerta", "Urgência", "O que foi feito", "Quem", "Tempo de resposta (h)"];
   const corpo = linhas.map((r) => [
     dataHora(r.concluidoEm),
     r.tela === "compras" ? "Assistente de Compras" : "Dash Trade",
+    nomeEstoque(r),
     r.titulo,
     r.urgencia,
     r.oQueFoiFeito,
@@ -59,6 +66,7 @@ export function TelaRelatorios() {
   const modo = useModoRegistros();
   const [periodo, setPeriodo] = useState<Periodo>("mes");
   const [tela, setTela] = useState<Tela>("todas");
+  const [estoque, setEstoque] = useState<FiltroEstoque>("todos");
   const [inicio, setInicio] = useState(() => paraInput(new Date(Date.now() - 30 * 86_400_000)));
   const [fim, setFim] = useState(() => paraInput(new Date()));
 
@@ -66,9 +74,14 @@ export function TelaRelatorios() {
     const [de, ate] = intervalo(periodo, inicio, fim);
     return historicoCompleto(registros).filter((r) => {
       const d = new Date(r.concluidoEm);
-      return d >= de && d <= ate && (tela === "todas" || r.tela === tela);
+      return (
+        d >= de &&
+        d <= ate &&
+        (tela === "todas" || r.tela === tela) &&
+        (estoque === "todos" || estoqueDoRegistro(r) === estoque)
+      );
     });
-  }, [registros, periodo, inicio, fim, tela]);
+  }, [registros, periodo, inicio, fim, tela, estoque]);
 
   const urgentes = linhas.filter((r) => r.urgencia === "URGENTE" || r.urgencia === "CRÍTICO");
   const ate24h = linhas.filter((r) => horasResposta(r) <= 24).length;
@@ -132,6 +145,15 @@ export function TelaRelatorios() {
         ]}
       />
 
+      <Filtros<FiltroEstoque>
+        valor={estoque}
+        onMudar={setEstoque}
+        opcoes={[
+          { valor: "todos", rotulo: "Todos os estoques" },
+          ...ESTOQUES_COMPRAS.map((e) => ({ valor: e as FiltroEstoque, rotulo: NOMES_ESTOQUE[e] })),
+        ]}
+      />
+
       <Indicadores
         itens={[
           { rotulo: "Tempo médio de resposta", valor: duracao(mediaHoras(linhas)) },
@@ -154,7 +176,7 @@ export function TelaRelatorios() {
               </div>
               <p className="text-sm">{r.oQueFoiFeito}</p>
               <p className="text-[13px] text-texto-2">
-                {r.tela === "compras" ? "Compras" : "Trade"}, {r.urgencia.charAt(0) + r.urgencia.slice(1).toLowerCase()}, {r.usuario}, {dataHora(r.concluidoEm)}
+                {r.tela === "compras" ? "Compras" : "Trade"}, {nomeEstoque(r)}, {r.urgencia.charAt(0) + r.urgencia.slice(1).toLowerCase()}, {r.usuario}, {dataHora(r.concluidoEm)}
               </p>
             </li>
           ))}
@@ -165,6 +187,7 @@ export function TelaRelatorios() {
               <tr>
                 <th className="px-3 py-3 font-medium">Concluído em</th>
                 <th className="px-3 py-3 font-medium">Tela</th>
+                <th className="px-3 py-3 font-medium">Estoque</th>
                 <th className="px-3 py-3 font-medium">Alerta</th>
                 <th className="px-3 py-3 font-medium">Urgência</th>
                 <th className="px-3 py-3 font-medium">O que foi feito</th>
@@ -177,6 +200,7 @@ export function TelaRelatorios() {
                 <tr key={r.id}>
                   <td className="num whitespace-nowrap px-3 py-3">{dataHora(r.concluidoEm)}</td>
                   <td className="whitespace-nowrap px-3 py-3 text-texto-2">{r.tela === "compras" ? "Compras" : "Trade"}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-texto-2">{nomeEstoque(r)}</td>
                   <td className="px-3 py-3 font-medium">{r.titulo}</td>
                   <td className="px-3 py-3 text-texto-2">{r.urgencia.charAt(0) + r.urgencia.slice(1).toLowerCase()}</td>
                   <td className="px-3 py-3">{r.oQueFoiFeito}</td>

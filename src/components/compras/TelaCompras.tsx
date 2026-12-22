@@ -4,7 +4,7 @@ import type { PainelCompras } from "@/lib/dados";
 import { duracao, inteiro } from "@/lib/formato";
 import { concluirAlerta, idsOcultos, historicoCompleto, marcarVistos, useRegistros } from "@/lib/registro";
 import { ROTULO_URGENCIA } from "@/lib/regras";
-import { doMesAtual, mediaHoras } from "@/lib/sla";
+import { doMesAtual, estoqueDoRegistro, mediaHoras } from "@/lib/sla";
 import { ESTOQUES_COMPRAS, NOMES_ESTOQUE, type AlertaCompra, type TipoEstoque } from "@/lib/tipos";
 import { Cabecalho, Indicadores, Tag, Vazio } from "../ui";
 import { useSessao } from "../Sessao";
@@ -86,7 +86,7 @@ export function TelaCompras() {
   }, [dados]);
 
   const kpis = useMemo(() => {
-    const historico = historicoCompleto(registros).filter((r) => r.tela === "compras");
+    const historico = historicoCompleto(registros).filter((r) => r.tela === "compras" && estoqueDoRegistro(r) === estoque);
     const doMes = doMesAtual(historico);
     return {
       urgentes: visiveis.filter((a) => a.urgencia === "urgente").length,
@@ -94,7 +94,7 @@ export function TelaCompras() {
       tempoMedio: mediaHoras(doMes),
       concluidosMes: doMes.length,
     };
-  }, [visiveis, registros]);
+  }, [visiveis, registros, estoque]);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -113,8 +113,8 @@ export function TelaCompras() {
         itens={[
           { rotulo: "Comprar hoje", valor: inteiro(kpis.urgentes), tom: kpis.urgentes > 0 ? "critico" : undefined },
           { rotulo: "Itens em alerta", valor: inteiro(kpis.total) },
-          { rotulo: "Tempo médio de resposta", valor: duracao(kpis.tempoMedio), detalhe: "No mês, todos os estoques" },
-          { rotulo: "Concluídos no mês", valor: inteiro(kpis.concluidosMes), detalhe: "Todos os estoques" },
+          { rotulo: "Tempo médio de resposta", valor: duracao(kpis.tempoMedio), detalhe: "No mês" },
+          { rotulo: "Concluídos no mês", valor: inteiro(kpis.concluidosMes) },
         ]}
       />
 
