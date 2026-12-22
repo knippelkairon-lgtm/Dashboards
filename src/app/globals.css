@@ -108,7 +108,7 @@ h1,
      nunca transborda nem sobrepõe, em qualquer tela (inclusive F11). */
   .tv-linha { container-type: size; }
   .tv-linha .tv-nome { font-size: min(28cqh, 2.6vw); }
-  .tv-linha .tv-acao { font-size: min(30cqh, 2.4vw); line-height: 1.2; }
+  .tv-linha .tv-acao { font-size: min(22cqh, 1.8vw); line-height: 1.25; }
   .tv-linha .tv-apoio { font-size: min(19cqh, 1.6vw); }
   .tv-linha .tv-pequeno { font-size: min(14.5cqh, 1.3vw); }
   .tv-linha .tv-risco { font-size: min(19cqh, 1.6vw); line-height: 1.25; }
