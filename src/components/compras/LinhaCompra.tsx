@@ -16,7 +16,7 @@ const NOME_URGENCIA: Record<Urgencia, string> = {
 };
 
 function prazoCompra(dias: number): string {
-  if (dias < 0) return `Prazo de compra passou há ${Math.abs(dias)} ${Math.abs(dias) === 1 ? "dia" : "dias"}`;
+  if (dias < 0) return `Atrasado ${Math.abs(dias)} ${Math.abs(dias) === 1 ? "dia" : "dias"}`;
   if (dias === 0) return "Comprar hoje";
   return `Comprar até ${dataCurta(somarDias(dias))}`;
 }
@@ -71,10 +71,14 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
       </div>
       <div className="lg:text-right" title={ajustado ? `Necessidade: ${quantidade(alerta.quantidadeSugerida, item.unidade)}` : undefined}>
         <p className="text-[13px] text-texto-2 lg:hidden">Pedir</p>
-        <p className="numero-grande num text-2xl">
-          {inteiro(alerta.quantidadePedido)}
-          <span className="ml-1 text-sm font-normal text-texto-2">{unidade(alerta.quantidadePedido, item.unidade)}</span>
-        </p>
+        {alerta.quantidadePedido > 0 ? (
+          <p className="numero-grande num text-2xl">
+            {inteiro(alerta.quantidadePedido)}
+            <span className="ml-1 text-sm font-normal text-texto-2">{unidade(alerta.quantidadePedido, item.unidade)}</span>
+          </p>
+        ) : (
+          <p className="text-sm text-texto-2" title="O estoque atual já cobre o período; só acompanhar">Ainda não</p>
+        )}
         {ajustado && <p className="text-[13px] leading-tight text-texto-2">precisa {inteiro(alerta.quantidadeSugerida)}</p>}
       </div>
       <div className="col-span-2 flex sm:col-span-1 lg:justify-end">
