@@ -96,6 +96,12 @@ function Queda({ alerta }: { alerta: AlertaTrade }) {
   );
 }
 
+/** Só a primeira frase: na TV o risco aparece sempre resumido. */
+function resumo(texto: string): string {
+  const m = texto.match(/^.+?[.!?](\s|$)/);
+  return (m ? m[0] : texto).trim().replace(/[.]$/, "");
+}
+
 function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
   const sozinho = grupo.alertas.length === 1;
   const tom = TOM[alerta.gravidade];
@@ -126,14 +132,14 @@ function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
 
       <div className="flex min-w-0 flex-col gap-[0.4em] lg:gap-[3cqh]">
         <p className="tv-pequeno text-dourado lg:hidden">O que fazer</p>
-        <p className="tv-acao leading-snug font-medium lg:line-clamp-2">{alerta.acao}</p>
-        <p className="tv-risco leading-snug text-texto-2 lg:line-clamp-2">
+        <p className="tv-acao leading-snug font-medium lg:line-clamp-2" title={alerta.acao}>{alerta.acao}</p>
+        <p className="tv-risco leading-snug text-texto-2 lg:truncate" title={alerta.risco}>
           <span className="mr-[0.6em] inline-flex align-baseline">
             <Tag tom={TOM_RISCO[alerta.nivelRisco]}>
               <span className="tv-risco">{NOME_RISCO[alerta.nivelRisco]}</span>
             </Tag>
           </span>
-          {alerta.risco}
+          {resumo(alerta.risco)}
         </p>
       </div>
     </li>
