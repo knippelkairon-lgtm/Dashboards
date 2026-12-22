@@ -66,7 +66,8 @@ export function gerarAlertasTrade(
 }
 
 export const ROTULO_GRAVIDADE: Record<Gravidade, string> = {
-  critico: "CRÍTICO",
-  alto: "ALTO",
-  medio: "MÉDIO",
+  // Mesma escala do Assistente de Compras.
+  critico: "URGENTE",
+  alto: "ATENÇÃO",
+  medio: "MONITORAR",
 };

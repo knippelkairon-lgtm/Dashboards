@@ -25,10 +25,10 @@ interface Auditoria {
 }
 
 const CAMPO =
-  "w-full rounded border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado disabled:opacity-50";
+  "w-full rounded border border-borda-forte bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado disabled:opacity-50";
 const BOTAO =
   "rounded bg-texto px-4 py-2 text-sm font-medium text-fundo hover:bg-white disabled:opacity-40";
-const BOTAO_2 = "rounded border border-borda px-3 py-1.5 text-sm text-texto-2 hover:text-texto disabled:opacity-40";
+const BOTAO_2 = "min-h-9 rounded border border-borda-forte px-3 py-1.5 text-sm text-texto-2 hover:text-texto disabled:opacity-40";
 
 export function GestaoUsuarios({ chamar }: { chamar: Chamar }) {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -166,8 +166,8 @@ function LinhaUsuario({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium">{u.nome || u.email}</p>
-          <p className="truncate text-xs text-texto-2">
-            {u.email} · {u.ultimoAcesso ? `último acesso ${dataHora(u.ultimoAcesso)}` : "nunca entrou"}
+          <p className="truncate text-[13px] text-texto-2">
+            {u.nome ? `${u.email} · ` : ""}{u.ultimoAcesso ? `último acesso ${dataHora(u.ultimoAcesso)}` : "nunca entrou"}
             {u.trocarSenha && " · aguardando trocar a senha temporária"}
           </p>
         </div>
@@ -211,7 +211,7 @@ function LinhaUsuario({
         )}
       </div>
       {u.papel && <span className="sr-only">Perfil atual: {rotuloPapel(u.papel)}</span>}
-      {erro && <p className="text-xs text-critico">{erro}</p>}
+      {erro && <p className="text-[13px] text-critico">{erro}</p>}
     </li>
   );
 }
@@ -242,16 +242,16 @@ function NovoUsuario({ executar }: { executar: (metodo: "POST", corpo: object, e
       <p className="font-medium">Novo usuário</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="novo-nome" className="mb-1 block text-xs text-texto-2">Nome (aparece em “quem fez”)</label>
+          <label htmlFor="novo-nome" className="mb-1 block text-[13px] text-texto-2">Nome (aparece em “quem fez”)</label>
           <input id="novo-nome" required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Rogers" className={CAMPO} />
         </div>
         <div>
-          <label htmlFor="novo-email" className="mb-1 block text-xs text-texto-2">E-mail</label>
+          <label htmlFor="novo-email" className="mb-1 block text-[13px] text-texto-2">E-mail</label>
           <input id="novo-email" type="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@empresa.com.br" className={CAMPO} />
         </div>
       </div>
       <div>
-        <label htmlFor="novo-papel" className="mb-1 block text-xs text-texto-2">Perfil</label>
+        <label htmlFor="novo-papel" className="mb-1 block text-[13px] text-texto-2">Perfil</label>
         <SeletorPapel id="novo-papel" valor={papel} onMudar={setPapel} />
       </div>
       {erro && <p className="text-sm text-critico">{erro}</p>}

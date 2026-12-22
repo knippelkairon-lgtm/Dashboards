@@ -11,9 +11,9 @@ const TOM_GRAVIDADE: Record<Gravidade, Tom> = {
 };
 
 const NOME_GRAVIDADE: Record<Gravidade, string> = {
-  critico: "Crítico",
-  alto: "Alto",
-  medio: "Médio",
+  critico: "Urgente",
+  alto: "Atenção",
+  medio: "Monitorar",
 };
 
 const TOM_RISCO: Record<AlertaTrade["nivelRisco"], Tom> = {
@@ -65,7 +65,7 @@ export function LinhaTrade({
       </div>
 
       <div className="min-w-0">
-        <p className={`text-dourado ${grande ? "text-base" : "text-[13px]"}`}>
+        <p className={`text-texto-2 ${grande ? "text-base" : "text-[13px]"}`}>
           Ação recomendada{alerta.origemSugestao === "ia" ? ", sugerida pela IA" : ""}
         </p>
         <p className={`mt-1 ${grande ? "text-2xl leading-snug" : "text-[17px] leading-snug"}`}>{alerta.acao}</p>
@@ -80,7 +80,7 @@ export function LinhaTrade({
       </div>
 
       <div className="flex lg:justify-end">
-        <BotaoConcluir titulo={p.nome} grande={grande} onConfirmar={onConcluir} exemploTexto="Ex.: promoção lançada na loja" />
+        <BotaoConcluir titulo={p.nome} grande={grande} primario={alerta.gravidade === "critico"} onConfirmar={onConcluir} exemploTexto="Ex.: promoção lançada na loja" />
       </div>
     </li>
   );

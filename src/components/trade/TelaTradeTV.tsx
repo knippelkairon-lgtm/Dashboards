@@ -2,12 +2,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
 import { hora, inteiro, moedaCurta, porcentagem } from "@/lib/formato";
-import { concluirAlerta, idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
-import { ROTULO_GRAVIDADE } from "@/lib/regras-trade";
+import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
 import { Logo } from "../Logo";
-import { BotaoConcluir, corTom, Tag, type Tom } from "../ui";
-import { useSessao } from "../Sessao";
+import { corTom, Tag, type Tom } from "../ui";
 import { usePainel } from "../usePainel";
 
 /**
@@ -15,12 +13,15 @@ import { usePainel } from "../usePainel";
  * A partir de 1024px: tela fixa, sem rolagem, uma linha por produto em 4 colunas.
  * Abaixo disso (celular, tablet em pé): um cartão por produto, empilhados, com rolagem.
  */
-const MAXIMO_NA_TELA = 6;
-const COLUNAS = "lg:grid-cols-[minmax(0,3.4fr)_minmax(0,3.4fr)_minmax(0,7.6fr)_auto]";
+const MAXIMO_NA_TELA = 5;
+/** Com mais produtos do que cabem, a TV passa para a próxima página sozinha. */
+const ROTACAO_MS = 15_000;
+// TV não tem mouse: sem coluna de "Concluir".
+const COLUNAS = "lg:grid-cols-[minmax(0,3.6fr)_minmax(0,3.2fr)_minmax(0,8fr)]";
 const NOME_ESTOQUE_CURTO: Record<string, string> = { loja: "Loja", revenda: "Revenda", almoxarifado: "Almoxarifado", materia_prima: "Matéria-prima" };
 
 const TOM: Record<Gravidade, Tom> = { critico: "critico", alto: "serio", medio: "aviso" };
-const NOME: Record<Gravidade, string> = { critico: "Crítico", alto: "Alto", medio: "Médio" };
+const NOME: Record<Gravidade, string> = { critico: "Urgente", alto: "Atenção", medio: "Monitorar" };
 const TOM_RISCO: Record<AlertaTrade["nivelRisco"], Tom> = { baixo: "ok", medio: "aviso", alto: "critico" };
 const NOME_RISCO: Record<AlertaTrade["nivelRisco"], string> = { baixo: "Risco baixo", medio: "Risco médio", alto: "Risco alto" };
 
@@ -102,17 +103,7 @@ function Queda({ alerta }: { alerta: AlertaTrade }) {
 }
 
 function Linha({ alerta }: { alerta: AlertaTrade }) {
-  const { usuario } = useSessao();
   const tom = TOM[alerta.gravidade];
-  const concluir = (texto: string) =>
-    concluirAlerta({
-      alertaId: alerta.id,
-      tela: "trade",
-      titulo: alerta.produto.nome,
-      urgencia: ROTULO_GRAVIDADE[alerta.gravidade],
-      oQueFoiFeito: texto,
-      usuario: usuario?.nome ?? "Vendas/MKT",
-    });
 
   const p = alerta.produto;
   return (
@@ -132,15 +123,15 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
         <p className="tv-pequeno truncate text-texto-2">
           {NOME_ESTOQUE_CURTO[p.estoque] ?? p.estoque}, {inteiro(p.quantidade)} un em estoque, margem {porcentagem(alerta.margemAtual)}
         </p>
-        {p.diasSemVenda >= 7 && <p className="tv-pequeno truncate text-critico">Sem venda há {p.diasSemVenda} dias</p>}
+        <p className="tv-pequeno truncate text-critico">{alerta.problema}</p>
       </div>
 
       <Queda alerta={alerta} />
 
       <div className="flex min-w-0 flex-col gap-[0.4em] lg:gap-[3cqh]">
         <p className="tv-pequeno text-dourado lg:hidden">O que fazer</p>
-        <p className="tv-acao line-clamp-3 leading-snug font-medium lg:line-clamp-2">{alerta.acao}</p>
-        <p className="tv-risco line-clamp-3 leading-snug text-texto-2 lg:line-clamp-2">
+        <p className="tv-acao leading-snug font-medium lg:line-clamp-2">{alerta.acao}</p>
+        <p className="tv-risco leading-snug text-texto-2 lg:line-clamp-2">
           <span className="mr-[0.6em] inline-flex align-baseline">
             <Tag tom={TOM_RISCO[alerta.nivelRisco]}>
               <span className="tv-risco">{NOME_RISCO[alerta.nivelRisco]}</span>
@@ -148,17 +139,6 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
           </span>
           {alerta.risco}
         </p>
-      </div>
-
-      <div className="flex lg:justify-end">
-        <span className="tv-apoio">
-          <BotaoConcluir
-            titulo={p.nome}
-            onConfirmar={concluir}
-            exemploTexto="Ex.: promoção leve 3 pague 2 lançada na loja hoje"
-            estilo={{ fontSize: "inherit" }}
-          />
-        </span>
       </div>
     </li>
   );
@@ -169,8 +149,15 @@ export function TelaTradeTV() {
   const registros = useRegistros();
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
-  const naTela = ativos.slice(0, MAXIMO_NA_TELA);
-  const fora = ativos.length - naTela.length;
+  const paginas = Math.max(1, Math.ceil(ativos.length / MAXIMO_NA_TELA));
+  const [pagina, setPagina] = useState(0);
+  useEffect(() => {
+    if (paginas <= 1) return;
+    const t = setInterval(() => setPagina((p) => (p + 1) % paginas), ROTACAO_MS);
+    return () => clearInterval(t);
+  }, [paginas]);
+  const atual = pagina % paginas;
+  const naTela = ativos.slice(atual * MAXIMO_NA_TELA, (atual + 1) * MAXIMO_NA_TELA);
 
   useEffect(() => {
     if (dados) marcarVistos(dados.alertas.map((a) => a.id));
@@ -195,7 +182,6 @@ export function TelaTradeTV() {
         <span>Produto parado ou vendendo menos</span>
         <span>Vendas nas últimas 8 semanas. Tracejado: ritmo de antes</span>
         <span className="text-dourado">O que fazer e o risco</span>
-        <span className="invisible">Concluir</span>
       </div>
       <p className="tv-pequeno pb-3 text-texto-2 lg:hidden">
         Barras: vendas nas últimas 8 semanas. Tracejado: ritmo de antes.
@@ -208,7 +194,7 @@ export function TelaTradeTV() {
       ) : (
         <ul
           className="flex min-h-0 flex-col border-b border-borda lg:grid"
-          style={{ gridTemplateRows: `repeat(${Math.max(naTela.length, 4)}, minmax(0, 1fr))` }}
+          style={{ gridTemplateRows: `repeat(${MAXIMO_NA_TELA}, minmax(0, 1fr))` }}
         >
           {naTela.map((a) => (
             <Linha key={a.id} alerta={a} />
@@ -217,8 +203,8 @@ export function TelaTradeTV() {
       )}
 
       <footer className="tv-pequeno flex flex-wrap justify-between gap-2 pt-3 text-texto-2 lg:pt-[1vh]">
-        <span className="text-aviso">{dados?.fonte === "exemplo" ? "Dados de exemplo" : ""}</span>
-        <span>{fora > 0 ? `Mais ${fora} ${fora === 1 ? "produto" : "produtos"} na tela Dash Trade` : ""}</span>
+        <span className="font-semibold text-aviso">{dados?.fonte === "exemplo" ? "Dados de exemplo (fictícios)" : ""}</span>
+        <span className="num">{paginas > 1 ? `Página ${atual + 1} de ${paginas}, ${ativos.length} produtos em alerta` : ""}</span>
       </footer>
     </main>
   );

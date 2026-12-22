@@ -36,7 +36,7 @@ type Estado =
   | { etapa: "ok"; usuario: UsuarioSessao };
 
 const CAMPO =
-  "w-full rounded border border-borda bg-fundo px-4 py-3 text-base outline-none focus:border-dourado disabled:opacity-50";
+  "w-full rounded border border-borda-forte bg-fundo px-4 py-3 text-base outline-none focus:border-dourado disabled:opacity-50";
 const BOTAO =
   "w-full rounded bg-texto px-5 py-3 text-base font-medium text-fundo hover:bg-white disabled:opacity-40";
 

@@ -6,10 +6,10 @@ import { Logo } from "./Logo";
 import { useSessao } from "./Sessao";
 
 const ITENS = [
-  { href: "/compras", rotulo: "Assistente de Compras" },
-  { href: "/trade", rotulo: "Dash Trade" },
-  { href: "/relatorios", rotulo: "Relatórios" },
-  { href: "/configuracoes", rotulo: "Configurações" },
+  { href: "/compras", rotulo: "Assistente de Compras", curto: "Compras" },
+  { href: "/trade", rotulo: "Dash Trade", curto: "Trade" },
+  { href: "/relatorios", rotulo: "Relatórios", curto: "Relatórios" },
+  { href: "/configuracoes", rotulo: "Configurações", curto: "Ajustes" },
 ];
 
 export function Menu() {
@@ -20,18 +20,40 @@ export function Menu() {
   const veTV = !usuario || podeVer(usuario.papel, "/tv");
 
   return (
-    <aside className="nao-imprimir flex w-full shrink-0 flex-col gap-4 border-b border-borda px-4 pt-4 md:gap-8 md:px-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 md:py-8 [--logo:30px] md:[--logo:52px]">
+    <>
+    {/* Celular: barra fixa embaixo com todas as telas, sempre visível */}
+    <nav
+      aria-label="Telas"
+      className="nao-imprimir fixed inset-x-0 bottom-0 z-40 grid border-t border-borda bg-fundo/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))` }}
+    >
+      {itens.map((i) => {
+        const ativo = caminho.startsWith(i.href);
+        return (
+          <Link
+            key={i.href}
+            href={i.href}
+            aria-current={ativo ? "page" : undefined}
+            className={`relative flex min-h-14 items-center justify-center text-sm ${ativo ? "text-texto" : "text-texto-2"}`}
+          >
+            {ativo && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] bg-dourado" />}
+            {i.curto}
+          </Link>
+        );
+      })}
+    </nav>
+    <aside className="nao-imprimir flex w-full shrink-0 flex-col gap-4 border-b border-borda px-4 py-2 md:gap-8 md:px-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 md:py-8 [--logo:28px] md:[--logo:52px]">
       <div className="flex items-center justify-between gap-3">
         <Link href={itens[0]?.href ?? "/"} aria-label="Início" className="block">
           <Logo altura="var(--logo)" />
         </Link>
         {usuario && (
-          <button onClick={sair} className="shrink-0 py-2 text-sm text-texto-2 hover:text-texto md:hidden">
+          <button onClick={sair} className="min-h-11 shrink-0 px-2 text-sm text-texto-2 hover:text-texto md:hidden">
             Sair
           </button>
         )}
       </div>
-      <nav className="-mx-4 flex gap-5 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-0.5 md:px-0">
+      <nav className="hidden flex-col gap-0.5 md:flex">
         {itens.map((i) => {
           const ativo = caminho.startsWith(i.href);
           return (
@@ -39,11 +61,11 @@ export function Menu() {
               key={i.href}
               href={i.href}
               aria-current={ativo ? "page" : undefined}
-              className={`relative shrink-0 whitespace-nowrap border-b-2 py-2.5 text-[15px] transition-colors md:border-b-0 md:pl-3 ${
-                ativo ? "border-dourado text-texto" : "border-transparent text-texto-2 hover:text-texto"
+              className={`relative whitespace-nowrap py-2.5 pl-3 text-[15px] transition-colors ${
+                ativo ? "text-texto" : "text-texto-2 hover:text-texto"
               }`}
             >
-              {ativo && <span aria-hidden className="absolute top-2 bottom-2 left-0 hidden w-[2px] bg-dourado md:block" />}
+              {ativo && <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[2px] bg-dourado" />}
               {i.rotulo}
             </Link>
           );
@@ -67,5 +89,6 @@ export function Menu() {
         )}
       </div>
     </aside>
+    </>
   );
 }

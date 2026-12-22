@@ -7,11 +7,13 @@
   --superficie: #1b1b19;
   --superficie-2: #23231f;
   --borda: #2c2c28;
+  /* Borda de campos e botões: precisa ser visível (divisores continuam com --borda) */
+  --borda-forte: #66665f;
   --texto: #ecebe6;
   --texto-2: #9a978d;
   --dourado: #c8a24a;
   --dourado-escuro: #a8843a;
-  --critico: #dc3c3d;
+  --critico: #f26d6d; /* passa contraste AA em texto pequeno sobre o fundo */
   --serio: #f18a59;
   --aviso: #fbb315;
   --ok: #0aac23;
@@ -23,6 +25,7 @@
   --color-superficie: var(--superficie);
   --color-superficie-2: var(--superficie-2);
   --color-borda: var(--borda);
+  --color-borda-forte: var(--borda-forte);
   --color-texto: var(--texto);
   --color-texto-2: var(--texto-2);
   --color-dourado: var(--dourado);
@@ -37,6 +40,7 @@
 
 html {
   color-scheme: dark;
+  scrollbar-gutter: stable;
 }
 
 /* Nada estica a página para os lados no celular */
@@ -78,6 +82,7 @@ h1,
   letter-spacing: -0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Escala de texto da TV: tamanhos fixos no celular/tablet, proporcionais à tela a partir de 1024px */
@@ -94,7 +99,7 @@ h1,
   .tv-nome { font-size: min(3.2vh, 1.9vw); }
   .tv-acao { font-size: min(2.9vh, 1.75vw); }
   .tv-apoio { font-size: min(2.1vh, 1.3vw); }
-  .tv-pequeno { font-size: min(1.8vh, 1.1vw); }
+  .tv-pequeno { font-size: min(2.1vh, 1.2vw); }
   .tv-queda { font-size: min(5.4vh, 3.2vw); }
   .tv-grafico { height: min(6vh, 3.6vw); }
   .tv-logo { height: min(6.5vh, 3.8vw); }
@@ -102,11 +107,11 @@ h1,
   /* Dentro de cada linha da TV, o texto acompanha a ALTURA da linha (cqh):
      nunca transborda nem sobrepõe, em qualquer tela (inclusive F11). */
   .tv-linha { container-type: size; }
-  .tv-linha .tv-nome { font-size: min(18cqh, 2vw); }
-  .tv-linha .tv-acao { font-size: min(16cqh, 1.7vw); }
-  .tv-linha .tv-apoio { font-size: min(13cqh, 1.35vw); }
-  .tv-linha .tv-pequeno { font-size: min(11.5cqh, 1.2vw); }
-  .tv-linha .tv-risco { font-size: min(12cqh, 1.25vw); }
+  .tv-linha .tv-nome { font-size: min(19cqh, 2.2vw); }
+  .tv-linha .tv-acao { font-size: min(17cqh, 1.85vw); }
+  .tv-linha .tv-apoio { font-size: min(14cqh, 1.45vw); }
+  .tv-linha .tv-pequeno { font-size: min(13cqh, 1.3vw); }
+  .tv-linha .tv-risco { font-size: min(13.5cqh, 1.4vw); }
   .tv-linha .tv-queda { font-size: min(30cqh, 3.2vw); }
   .tv-linha .tv-grafico { height: min(42cqh, 5.5vw); }
 }

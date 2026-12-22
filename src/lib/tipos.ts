@@ -40,7 +40,10 @@ export interface AlertaCompra {
   urgencia: Urgencia;
   diasAteAcabar: number;
   diasAteComprar: number; // <= 0 significa "comprar hoje / atrasado"
+  /** Quanto falta para cobrir o prazo + a cobertura alvo. */
   quantidadeSugerida: number;
+  /** Quanto dá para pedir de fato: a necessidade, ou o mínimo do fornecedor quando não há o que juntar. */
+  quantidadePedido: number;
   pedidoMinimo?: AnalisePedidoMinimo;
 }
 

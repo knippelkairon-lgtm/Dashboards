@@ -44,7 +44,7 @@ export const SUGESTOES_EXEMPLO: Record<string, Sugestao> = {
   "6002": { acao: "15% de desconto na Shopify por 7 dias, com destaque na home.", risco: "Não passar de 20% de desconto: acima disso a margem fica abaixo do mínimo de 25%. Avaliar se a cor branca saiu de tendência antes de recomprar.", nivelRisco: "medio" },
   "6003": { acao: "Leve 3, pague 2 só na loja física, limitado a 30 unidades.", risco: "Pode reduzir as vendas pelo preço cheio. Margem efetiva cai para 54% na promoção; seguro, mas não estender além de 30 peças.", nivelRisco: "medio" },
   "6004": { acao: "Post patrocinado no Instagram com verba de R$ 300, foco em público corporativo.", risco: "Sem risco de margem. Queda parece sazonal (fim de ano); reavaliar em 15 dias antes de qualquer desconto.", nivelRisco: "baixo" },
-  "6005": { acao: "Oferecer aos lojistas parceiros com 10% de desconto no atacado.", risco: "Risco baixo: libera cerca de R$ 12 mil parados antes do verão. Conferir estoque dos lojistas para não sobrecarregar a revenda.", nivelRisco: "baixo" },
+  "6005": { acao: "Oferecer aos lojistas parceiros com 10% de desconto no atacado.", risco: "Libera cerca de R$ 12 mil parados antes do verão. Conferir estoque dos lojistas para não sobrecarregar a revenda.", nivelRisco: "baixo" },
   "6006": { acao: "Vitrine em destaque na loja física e reposicionar perto do provador.", risco: "Sem custo. Queda de uma semana só pode ser ruído; não fazer promoção ainda.", nivelRisco: "baixo" },
 };
 

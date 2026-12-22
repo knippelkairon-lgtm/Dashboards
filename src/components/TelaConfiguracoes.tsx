@@ -13,15 +13,6 @@ const INTEGRACOES: { chave: Exclude<keyof Status, "cofre">; nome: string; para: 
   { chave: "claude", nome: "Claude (IA)", para: "Escrever as ações recomendadas do Dash Trade, com análise de risco." },
 ];
 
-const PENDENCIAS = [
-  "Credenciais da API do Sankhya e URL do ambiente",
-  "Prints do dashboard do Rogers, com os filtros preenchidos",
-  "Onde ficam no Sankhya: prazo de entrega, pedido mínimo e ficha técnica",
-  "Quais locais de estoque são almoxarifado, matéria-prima, revenda e loja",
-  "Margem mínima e desconto máximo permitidos (valores abaixo são provisórios)",
-  "Critério de produto “parecido” para modelos novos sem histórico",
-];
-
 export function TelaConfiguracoes() {
   const [status, setStatus] = useState<Status | null>(null);
   useEffect(() => {
@@ -42,7 +33,7 @@ export function TelaConfiguracoes() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Cabecalho titulo="Configurações" subtitulo="Integrações, regras de cálculo e o que ainda falta." />
+      <Cabecalho titulo="Configurações" subtitulo="Chaves, usuários, integrações e regras de cálculo." />
 
       <section className="mb-10">
         <h2 className="titulo mb-1 text-2xl">Chaves e usuários</h2>
@@ -89,17 +80,6 @@ export function TelaConfiguracoes() {
         </dl>
       </section>
 
-      <section>
-        <h2 className="titulo mb-3 text-2xl">Falta para ligar os dados reais</h2>
-        <ul className="flex flex-col gap-2 border-y border-borda py-4 text-sm">
-          {PENDENCIAS.map((p) => (
-            <li key={p} className="flex items-start gap-3">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-aviso" aria-hidden />
-              {p}
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

@@ -12,7 +12,14 @@ import { usePainel } from "../usePainel";
 import { LinhaCompra } from "./LinhaCompra";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
 
-const CHAVE_ESTOQUE = "brk:compras:estoque";
+/** Estoque com mais itens urgentes (desempate: mais alertas). É onde a tela abre. */
+function maisUrgente(alertas: AlertaCompra[]): TipoEstoque {
+  const peso = (e: TipoEstoque) => {
+    const doEstoque = alertas.filter((a) => a.item.estoque === e);
+    return doEstoque.filter((a) => a.urgencia === "urgente").length * 1000 + doEstoque.length;
+  };
+  return [...ESTOQUES_COMPRAS].sort((a, b) => peso(b) - peso(a))[0];
+}
 
 /** Seletor de ambiente: um estoque por vez, cada um com seus próprios alertas e urgências. */
 function SeletorEstoque({
@@ -24,8 +31,17 @@ function SeletorEstoque({
   onMudar: (e: TipoEstoque) => void;
   alertas: AlertaCompra[];
 }) {
+  const urgentesTotal = alertas.filter((a) => a.urgencia === "urgente").length;
   return (
-    <nav aria-label="Estoque" className="nao-imprimir mb-10">
+    <nav aria-label="Estoque" className="nao-imprimir mb-6">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="text-[13px] text-texto-2">Estoque</span>
+        {urgentesTotal > 0 && (
+          <span className="num text-[13px] text-critico">
+            {urgentesTotal} para comprar hoje, somando os 4 estoques
+          </span>
+        )}
+      </div>
       <div role="tablist" className="grid grid-cols-2 border border-borda sm:grid-cols-4">
         {ESTOQUES_COMPRAS.map((e, i) => {
           const ativo = e === valor;
@@ -37,20 +53,17 @@ function SeletorEstoque({
               role="tab"
               aria-selected={ativo}
               onClick={() => onMudar(e)}
-              className={`relative flex flex-col items-start gap-1 px-4 py-3.5 text-left transition-colors sm:px-5 ${
+              className={`relative flex min-h-[72px] flex-col items-start justify-center gap-0.5 px-4 py-2.5 text-left transition-colors sm:px-5 ${
                 i % 2 === 1 ? "border-l border-borda" : ""
               } ${i >= 2 ? "border-t border-borda sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""} ${
                 ativo ? "bg-superficie-2" : "hover:bg-superficie"
               }`}
             >
               <span aria-hidden className={`absolute inset-x-0 top-0 h-[2px] ${ativo ? "bg-dourado" : "bg-transparent"}`} />
-              <span className="text-[12px] text-texto-2">Estoque de</span>
-              <span className={`text-base font-medium sm:text-lg ${ativo ? "text-texto" : "text-texto-2"}`}>{NOMES_ESTOQUE[e]}</span>
-              <span className="num flex min-h-5 items-center gap-3 text-[13px] text-texto-2">
+              <span className={`text-base font-medium ${ativo ? "text-texto" : "text-texto-2"}`}>{NOMES_ESTOQUE[e]}</span>
+              <span className="num flex min-h-5 flex-wrap items-center gap-x-3 text-[13px] text-texto-2">
                 {urgentes > 0 ? <Tag tom="critico">{urgentes} urgente{urgentes > 1 ? "s" : ""}</Tag> : null}
-                <span>
-                  {doEstoque.length} {doEstoque.length === 1 ? "alerta" : "alertas"}
-                </span>
+                <span>{doEstoque.length === 0 ? "Sem alertas" : `${doEstoque.length} ${doEstoque.length === 1 ? "alerta" : "alertas"}`}</span>
               </span>
             </button>
           );
@@ -64,21 +77,18 @@ export function TelaCompras() {
   const { dados, erro, carregando, atualizar } = usePainel<PainelCompras>("/api/compras");
   const registros = useRegistros();
   const { usuario } = useSessao();
-  const [estoque, setEstoque] = useState<TipoEstoque>(ESTOQUES_COMPRAS[0]);
-
-  // Lembra o último estoque escolhido neste navegador.
-  useEffect(() => {
-    const salvo = localStorage.getItem(CHAVE_ESTOQUE) as TipoEstoque | null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- restaura a escolha salva
-    if (salvo && ESTOQUES_COMPRAS.includes(salvo)) setEstoque(salvo);
-  }, []);
-  const escolherEstoque = (e: TipoEstoque) => {
-    setEstoque(e);
-    localStorage.setItem(CHAVE_ESTOQUE, e);
-  };
+  // null = ainda não escolhido: a tela abre no estoque mais urgente.
+  const [escolhido, setEscolhido] = useState<TipoEstoque | null>(null);
 
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
+  const estoque = escolhido ?? maisUrgente(ativos);
+
+  // Fixa a escolha assim que os dados chegam (a tela não pula de estoque ao concluir um item).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- escolha inicial depende dos dados
+    if (dados && !escolhido) setEscolhido(maisUrgente(ativos));
+  }, [dados, escolhido, ativos]);
   const visiveis = useMemo(() => ativos.filter((a) => a.item.estoque === estoque), [ativos, estoque]);
 
   useEffect(() => {
@@ -97,7 +107,7 @@ export function TelaCompras() {
   }, [visiveis, registros, estoque]);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-6xl 2xl:max-w-[1440px]">
       <Cabecalho
         titulo="Assistente de Compras"
         subtitulo="O que precisa ser comprado antes de acabar, do mais urgente para o menos urgente."
@@ -107,9 +117,10 @@ export function TelaCompras() {
         onAtualizar={atualizar}
       />
 
-      <SeletorEstoque valor={estoque} onMudar={escolherEstoque} alertas={ativos} />
+      <SeletorEstoque valor={estoque} onMudar={setEscolhido} alertas={ativos} />
 
       <Indicadores
+        compacto
         itens={[
           { rotulo: "Comprar hoje", valor: inteiro(kpis.urgentes), tom: kpis.urgentes > 0 ? "critico" : undefined },
           { rotulo: "Itens em alerta", valor: inteiro(kpis.total) },
@@ -117,10 +128,6 @@ export function TelaCompras() {
           { rotulo: "Concluídos no mês", valor: inteiro(kpis.concluidosMes) },
         ]}
       />
-
-      <h2 className="mb-3 text-sm text-texto-2">
-        Estoque de {NOMES_ESTOQUE[estoque]}, do mais urgente para o menos urgente
-      </h2>
 
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
       {!erro && dados && visiveis.length === 0 && <Vazio>Nada para comprar agora no estoque de {NOMES_ESTOQUE[estoque]}.</Vazio>}

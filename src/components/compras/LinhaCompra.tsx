@@ -1,5 +1,5 @@
 "use client";
-import { dataCurta, inteiro, moeda, somarDias } from "@/lib/formato";
+import { dataCurta, inteiro, moeda, quantidade, somarDias, unidade } from "@/lib/formato";
 import { NOMES_ESTOQUE, type AlertaCompra, type Urgencia } from "@/lib/tipos";
 import { BotaoConcluir, Tag, corTom, type Tom } from "../ui";
 
@@ -27,7 +27,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
   const pm = alerta.pedidoMinimo;
 
   return (
-    <li className="relative grid grid-cols-1 gap-4 border-b border-borda py-5 pl-4 sm:pl-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+    <li className="relative grid grid-cols-1 gap-4 border-b border-borda py-5 pl-4 sm:pl-5 md:grid-cols-[minmax(0,1fr)_180px] md:items-start">
       <span aria-hidden className="absolute top-5 bottom-5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -50,9 +50,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
           </div>
           <div>
             <dt className="text-[13px] text-texto-2">Em estoque</dt>
-            <dd className="text-base font-medium">
-              {inteiro(item.quantidade)} {item.unidade}
-            </dd>
+            <dd className="text-base font-medium">{quantidade(item.quantidade, item.unidade)}</dd>
           </div>
         </dl>
 
@@ -63,11 +61,11 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
         {pm && (
           <div className="mt-2 max-w-2xl border-l border-borda pl-4 text-sm">
             <p>
-              Pedido mínimo do fornecedor: {inteiro(pm.minimo)} {item.unidade}.
+              Pedido mínimo do fornecedor: {quantidade(pm.minimo, item.unidade)}. Faltam {quantidade(alerta.quantidadeSugerida, item.unidade)}.
             </p>
             {pm.fechaMinimo ? (
               <p className="mt-0.5 text-texto-2">
-                Para fechar o mínimo, junte no mesmo pedido:{" "}
+                Para fechar o mínimo, peça {quantidade(alerta.quantidadePedido, item.unidade)} e junte no mesmo pedido:{" "}
                 {pm.agrupar.map((g, i) => (
                   <span key={g.codigo} className="text-texto">
                     {i > 0 && "; "}
@@ -80,9 +78,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
             ) : (
               <p className="mt-0.5 text-texto-2">
                 Nada deste fornecedor para juntar. Comprando o mínimo, sobram{" "}
-                <span className="text-texto">
-                  {inteiro(pm.sobraUnidades)} {item.unidade}
-                </span>{" "}
+                <span className="text-texto">{quantidade(pm.sobraUnidades, item.unidade)}</span>{" "}
                 ({inteiro(pm.diasCobertura)} dias de estoque) e{" "}
                 <span className="text-texto">{moeda(pm.valorParado)}</span> ficam parados.
               </p>
@@ -91,15 +87,24 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-6 md:flex-col md:items-end">
-        <div className="md:text-right">
-          <p className="text-[13px] text-texto-2">Sugestão de compra</p>
+      <div className="flex items-center justify-between gap-3 md:flex-col md:items-stretch md:text-right">
+        <div>
+          <p className="text-[13px] text-texto-2">Pedir</p>
           <p className="numero-grande text-3xl">
-            {inteiro(alerta.quantidadeSugerida)}
-            <span className="ml-1 text-base font-normal text-texto-2">{item.unidade}</span>
+            {inteiro(alerta.quantidadePedido)}
+            <span className="ml-1 text-base font-normal text-texto-2">{unidade(alerta.quantidadePedido, item.unidade)}</span>
           </p>
+          {alerta.quantidadePedido !== alerta.quantidadeSugerida && (
+            <p className="mt-1 text-[13px] text-texto-2">Necessidade: {quantidade(alerta.quantidadeSugerida, item.unidade)}</p>
+          )}
+          {pm?.fechaMinimo && <p className="mt-1 text-[13px] text-texto-2">Juntar no pedido do fornecedor</p>}
         </div>
-        <BotaoConcluir titulo={item.nome} onConfirmar={onConcluir} exemploTexto={`Ex.: pedido de ${inteiro(alerta.quantidadeSugerida)} ${item.unidade}`} />
+        <BotaoConcluir
+          titulo={item.nome}
+          primario={urgencia === "urgente"}
+          onConfirmar={onConcluir}
+          exemploTexto={`Ex.: pedido de ${quantidade(alerta.quantidadePedido, item.unidade)} feito na ${item.fornecedor.nome}`}
+        />
       </div>
     </li>
   );

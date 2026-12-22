@@ -83,6 +83,9 @@ export function TelaRelatorios() {
     });
   }, [registros, periodo, inicio, fim, tela, estoque]);
 
+  const datasInvertidas = periodo === "personalizado" && inicio > fim;
+  const BOTAO = "min-h-10 rounded border border-borda-forte px-3 py-2 text-sm text-texto hover:bg-superficie-2 disabled:cursor-not-allowed disabled:opacity-40";
+
   const urgentes = linhas.filter((r) => r.urgencia === "URGENTE" || r.urgencia === "CRÍTICO");
   const ate24h = linhas.filter((r) => horasResposta(r) <= 24).length;
 
@@ -91,11 +94,20 @@ export function TelaRelatorios() {
       <Cabecalho
         titulo="Relatórios"
         subtitulo="O que foi feito com cada alerta e o tempo de resposta (SLA)."
-        extra={undefined}
+        direita={
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => exportarCSV(linhas)} disabled={linhas.length === 0} className={BOTAO}>
+              Exportar para Excel
+            </button>
+            <button onClick={() => window.print()} disabled={linhas.length === 0} className={BOTAO}>
+              Imprimir ou salvar PDF
+            </button>
+          </div>
+        }
       />
 
-      <div className="nao-imprimir flex flex-wrap items-start justify-between gap-3">
         <Filtros<Periodo>
+          rotulo="Período"
           valor={periodo}
           onMudar={setPeriodo}
           opcoes={[
@@ -106,36 +118,19 @@ export function TelaRelatorios() {
             { valor: "personalizado", rotulo: "Escolher datas" },
           ]}
         />
-        <div className="mb-5 flex flex-wrap gap-2">
-          <button
-            onClick={() => exportarCSV(linhas)}
-            className="rounded border border-borda px-3 py-2 text-sm hover:border-texto-2"
-          >
-            Exportar para Excel
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="rounded border border-borda px-3 py-2 text-sm hover:border-texto-2"
-          >
-            Imprimir ou salvar PDF
-          </button>
-        </div>
-      </div>
 
       {periodo === "personalizado" && (
-        <div className="nao-imprimir mb-4 flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex items-center gap-2">
-            De
-            <input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} className="rounded-lg border border-borda bg-superficie px-2 py-1.5" />
-          </label>
-          <label className="flex items-center gap-2">
-            Até
-            <input type="date" value={fim} onChange={(e) => setFim(e.target.value)} className="rounded-lg border border-borda bg-superficie px-2 py-1.5" />
-          </label>
+        <div className="nao-imprimir mb-4 flex flex-wrap items-center gap-3 text-sm sm:pl-26">
+          <label htmlFor="rel-de" className="text-texto-2">De</label>
+          <input id="rel-de" type="date" value={inicio} max={fim} onChange={(e) => setInicio(e.target.value)} className="min-h-10 rounded border border-borda-forte bg-superficie px-2 py-1.5" />
+          <label htmlFor="rel-ate" className="text-texto-2">Até</label>
+          <input id="rel-ate" type="date" value={fim} min={inicio} onChange={(e) => setFim(e.target.value)} className="min-h-10 rounded border border-borda-forte bg-superficie px-2 py-1.5" />
+          {datasInvertidas && <p role="alert" className="w-full text-critico">A data inicial é depois da final.</p>}
         </div>
       )}
 
       <Filtros<Tela>
+        rotulo="Tela"
         valor={tela}
         onMudar={setTela}
         opcoes={[
@@ -146,6 +141,7 @@ export function TelaRelatorios() {
       />
 
       <Filtros<FiltroEstoque>
+        rotulo="Estoque"
         valor={estoque}
         onMudar={setEstoque}
         opcoes={[
@@ -157,14 +153,18 @@ export function TelaRelatorios() {
       <Indicadores
         itens={[
           { rotulo: "Tempo médio de resposta", valor: duracao(mediaHoras(linhas)) },
-          { rotulo: "Nos urgentes e críticos", valor: duracao(mediaHoras(urgentes)) },
+          { rotulo: "Nos urgentes", valor: duracao(mediaHoras(urgentes)) },
           { rotulo: "Resolvidos em até 24 h", valor: linhas.length ? `${Math.round((ate24h / linhas.length) * 100)}%` : "—" },
           { rotulo: "Alertas concluídos", valor: inteiro(linhas.length) },
         ]}
       />
 
       {linhas.length === 0 ? (
-        <Vazio>Nenhum alerta concluído nesse período.</Vazio>
+        <Vazio>
+          {datasInvertidas
+            ? "Ajuste as datas: a inicial precisa ser antes da final."
+            : "Nenhum alerta concluído nesse período. Cada \"Concluir\" no Compras ou no Dash Trade aparece aqui."}
+        </Vazio>
       ) : (
         <>
         <ul className="divide-y divide-borda border-y border-borda lg:hidden">
@@ -214,7 +214,7 @@ export function TelaRelatorios() {
         </>
       )}
       {modo === "local" && (
-        <p className="mt-3 text-xs text-texto-2">
+        <p className="mt-3 text-[13px] text-texto-2">
           Inclui um histórico de exemplo até o sistema estar ligado ao banco de dados.
         </p>
       )}

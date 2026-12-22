@@ -59,7 +59,7 @@ export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
   ];
 
   return (
-    <div className={modoTV ? "mx-auto max-w-[1800px]" : "mx-auto max-w-7xl"}>
+    <div className={modoTV ? "mx-auto max-w-[1800px]" : "mx-auto max-w-7xl 2xl:max-w-[1440px]"}>
       <Cabecalho
         titulo="Dash Trade"
         subtitulo="Produtos parados ou vendendo menos, com a ação recomendada para cada um."
@@ -76,8 +76,8 @@ export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
         grande={modoTV}
         itens={[
           { rotulo: "Em estoque parado", valor: moedaCurta(valorTotal), detalhe: "Custo × quantidade" },
-          { rotulo: "Produtos parados", valor: inteiro(ativos.length) },
-          { rotulo: "Críticos", valor: inteiro(criticos), tom: criticos > 0 ? "critico" : undefined },
+          { rotulo: "Produtos em alerta", valor: inteiro(ativos.length) },
+          { rotulo: "Urgentes", valor: inteiro(criticos), tom: criticos > 0 ? "critico" : undefined },
           { rotulo: "Ações concluídas", valor: inteiro(acoesSemana), detalhe: "Últimos 7 dias" },
         ]}
       />
@@ -85,7 +85,7 @@ export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
       {!modoTV && <Filtros opcoes={opcoesFiltro} valor={filtro} onMudar={setFiltro} />}
 
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
-      {!erro && dados && visiveis.length === 0 && <Vazio>Nenhum produto parado agora.</Vazio>}
+      {!erro && dados && visiveis.length === 0 && <Vazio>Nenhum produto em alerta agora.</Vazio>}
 
       <ul className="border-t border-borda">
         {visiveis.map((a) => (

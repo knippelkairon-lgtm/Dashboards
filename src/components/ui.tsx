@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { hora } from "@/lib/formato";
 
@@ -71,7 +71,9 @@ export function Cabecalho({
   direita?: React.ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-borda pb-6">
+    <>
+    {fonte === "exemplo" && <FaixaExemplo />}
+    <header className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-borda ${grande ? "mb-8 pb-6" : "mb-6 pb-5"}`}>
       <div className="flex items-end gap-6">
         {extra}
         <div>
@@ -80,18 +82,12 @@ export function Cabecalho({
         </div>
       </div>
       <div className="nao-imprimir flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-texto-2">
-        {fonte === "exemplo" && (
-          <span className="flex items-center gap-2 text-aviso">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-aviso" />
-            Dados de exemplo
-          </span>
-        )}
         {atualizadoEm && <span className={grande ? "text-base" : ""}>Atualizado às {hora(atualizadoEm)}</span>}
         {onAtualizar && (
           <button
             onClick={onAtualizar}
             disabled={carregando}
-            className="flex items-center gap-1.5 text-texto hover:text-dourado disabled:opacity-50"
+            className="-my-3 flex min-h-11 items-center gap-1.5 text-texto hover:text-dourado disabled:opacity-50"
           >
             <IconeAtualizar className={carregando ? "animate-spin" : ""} />
             {carregando ? "Atualizando" : "Atualizar"}
@@ -100,6 +96,17 @@ export function Cabecalho({
         {direita}
       </div>
     </header>
+    </>
+  );
+}
+
+/** Aviso forte: ninguém deve comprar ou agir com base em dados fictícios. */
+export function FaixaExemplo() {
+  return (
+    <div role="status" className="nao-imprimir mb-6 flex min-h-10 items-center gap-3 rounded px-4 py-2 text-sm font-semibold text-aviso" style={{ background: "#3a2e0a" }}>
+      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-aviso" />
+      Dados de exemplo (fictícios). Não use estes números para comprar ou agir.
+    </div>
   );
 }
 
@@ -107,10 +114,30 @@ export function Cabecalho({
 export function Indicadores({
   itens,
   grande,
+  compacto,
 }: {
   itens: { rotulo: string; valor: string; detalhe?: string; tom?: Tom }[];
   grande?: boolean;
+  /** Faixa baixa: número menor e rótulo ao lado, para a lista aparecer logo. */
+  compacto?: boolean;
 }) {
+  if (compacto) {
+    return (
+      <section className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-borda pb-5 sm:grid-cols-4 sm:divide-x sm:divide-borda">
+        {itens.map((k, i) => (
+          <div key={k.rotulo} className={`flex items-baseline gap-2.5 ${i > 0 ? "sm:pl-5" : ""}`}>
+            <p className="numero-grande text-[28px]" style={k.tom ? { color: COR_TOM[k.tom] } : undefined}>
+              {k.valor}
+            </p>
+            <p className="text-sm leading-tight">
+              {k.rotulo}
+              {k.detalhe && <span className="block text-[13px] text-texto-2">{k.detalhe}</span>}
+            </p>
+          </div>
+        ))}
+      </section>
+    );
+  }
   return (
     <section
       className={`mb-10 grid grid-cols-2 gap-y-6 ${itens.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"} lg:divide-x lg:divide-borda`}
@@ -118,7 +145,7 @@ export function Indicadores({
       {itens.map((k, i) => (
         <div key={k.rotulo} className={`${i > 0 ? "lg:pl-6" : ""} pr-4`}>
           <p
-            className={`numero-grande ${grande ? "text-7xl" : "text-4xl sm:text-5xl"}`}
+            className={`numero-grande ${grande ? "text-7xl" : "text-[clamp(32px,3.2vw,48px)]"}`}
             style={k.tom ? { color: COR_TOM[k.tom] } : undefined}
           >
             {k.valor}
@@ -136,13 +163,17 @@ export function Filtros<T extends string>({
   opcoes,
   valor,
   onMudar,
+  rotulo,
 }: {
   opcoes: { valor: T; rotulo: string; quantidade?: number }[];
   valor: T;
   onMudar: (v: T) => void;
+  /** Nome do grupo, mostrado à esquerda (ex.: "Período"). */
+  rotulo?: string;
 }) {
   return (
-    <div className="nao-imprimir mb-4 flex flex-wrap gap-x-6 gap-y-2" role="tablist">
+    <div className="nao-imprimir mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-2" role="tablist" aria-label={rotulo}>
+      {rotulo && <span className="w-full text-[13px] text-texto-2 sm:w-20 sm:shrink-0">{rotulo}</span>}
       {opcoes.map((o) => {
         const ativo = valor === o.valor;
         return (
@@ -151,7 +182,7 @@ export function Filtros<T extends string>({
             role="tab"
             aria-selected={ativo}
             onClick={() => onMudar(o.valor)}
-            className={`border-b-2 pb-1.5 text-sm transition-colors ${
+            className={`min-h-9 border-b-2 pb-1.5 text-sm transition-colors ${
               ativo ? "border-dourado text-texto" : "border-transparent text-texto-2 hover:text-texto"
             }`}
           >
@@ -174,22 +205,32 @@ export function BotaoConcluir({
   titulo,
   grande,
   estilo,
+  primario,
 }: {
   onConfirmar: (oQueFoiFeito: string) => void;
   exemploTexto: string;
   titulo?: string;
   grande?: boolean;
   estilo?: React.CSSProperties;
+  /** Sólido (claro) para os itens urgentes; contornado para os demais. */
+  primario?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
+  const botao = useRef<HTMLButtonElement>(null);
+  const fechar = () => {
+    setAberto(false);
+    // Devolve o foco ao botão que abriu a janela (teclado não se perde).
+    requestAnimationFrame(() => botao.current?.focus());
+  };
   return (
     <>
       <button
+        ref={botao}
         onClick={() => setAberto(true)}
         style={estilo}
-        className={`shrink-0 rounded border border-borda font-medium text-texto hover:border-ok hover:text-ok-texto ${
-          estilo ? "px-[1.2em] py-[0.6em]" : grande ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"
-        }`}
+        className={`min-h-11 shrink-0 rounded font-medium transition-colors ${
+          primario ? "bg-texto text-fundo hover:bg-white" : "border border-borda-forte text-texto hover:bg-superficie-2"
+        } ${estilo ? "px-[1.2em] py-[0.6em]" : grande ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"}`}
       >
         Concluir
       </button>
@@ -197,9 +238,9 @@ export function BotaoConcluir({
         <JanelaConcluir
           titulo={titulo}
           exemploTexto={exemploTexto}
-          onFechar={() => setAberto(false)}
+          onFechar={fechar}
           onConfirmar={(t) => {
-            setAberto(false);
+            fechar();
             onConfirmar(t);
           }}
         />
@@ -268,7 +309,7 @@ function JanelaConcluir({
           }}
           placeholder={exemploTexto}
           maxLength={1000}
-          className="w-full resize-none rounded border border-borda bg-fundo p-4 text-lg leading-relaxed outline-none focus:border-dourado"
+          className="w-full resize-none rounded border border-borda-forte bg-fundo p-4 text-lg leading-relaxed outline-none focus:border-dourado"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="hidden text-[13px] text-texto-2 sm:block">Ctrl + Enter também conclui. Esc cancela.</p>

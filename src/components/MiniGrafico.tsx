@@ -34,7 +34,7 @@ export function MiniGrafico({
         onMouseLeave={() => setFoco(null)}
       >
         <line x1={pad} x2={largura - pad} y1={altura - pad} y2={altura - pad} stroke="var(--borda)" strokeWidth={1} />
-        <polyline points={pontos} fill="none" stroke="var(--dourado)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={pontos} fill="none" stroke="var(--texto-2)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {foco !== null && (
           <line x1={x(foco)} x2={x(foco)} y1={pad} y2={altura - pad} stroke="var(--texto-2)" strokeWidth={1} strokeDasharray="2 2" />
         )}
@@ -42,7 +42,7 @@ export function MiniGrafico({
           cx={x(foco ?? ultimo)}
           cy={y(valores[foco ?? ultimo])}
           r={4}
-          fill="var(--dourado)"
+          fill={foco === null ? "var(--critico)" : "var(--texto)"}
           stroke="var(--superficie)"
           strokeWidth={2}
         />
@@ -60,7 +60,7 @@ export function MiniGrafico({
       </svg>
       {foco !== null && (
         <div
-          className="pointer-events-none absolute -top-9 z-10 whitespace-nowrap rounded-md border border-borda bg-superficie-2 px-2 py-1 text-xs shadow-lg"
+          className="pointer-events-none absolute -top-9 z-10 whitespace-nowrap rounded-md border border-borda bg-superficie-2 px-2 py-1 text-[13px] shadow-lg"
           style={{ left: Math.min(Math.max(x(foco) - 40, -10), largura - 70) }}
         >
           <span className="text-texto-2">{rotuloSemana(foco)}: </span>

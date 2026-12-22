@@ -100,6 +100,7 @@ export function gerarAlertasCompras(
     const urgencia = classificarUrgencia(dc);
     if (!urgencia) continue;
     const qtd = quantidadeSugerida(item, regras);
+    const pm = analisarPedidoMinimo(item, qtd, itens, regras);
     alertas.push({
       id: `compra-${item.estoque}-${item.codigo}`,
       item,
@@ -107,7 +108,8 @@ export function gerarAlertasCompras(
       diasAteAcabar: Math.round(diasAteAcabar(item)),
       diasAteComprar: Math.round(dc),
       quantidadeSugerida: qtd,
-      pedidoMinimo: analisarPedidoMinimo(item, qtd, itens, regras),
+      quantidadePedido: pm && !pm.fechaMinimo ? pm.minimo : qtd,
+      pedidoMinimo: pm,
     });
   }
   return alertas.sort((a, b) => a.diasAteComprar - b.diasAteComprar);

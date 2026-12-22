@@ -20,6 +20,22 @@ export function inteiro(v: number): string {
   return Math.round(v).toLocaleString("pt-BR");
 }
 
+const PLURAL_IRREGULAR: Record<string, string> = { par: "pares", un: "un", m: "m", kg: "kg", g: "g", l: "l", cm: "cm", mm: "mm" };
+
+/** "1 cone", "6 cones", "100 un": unidade no plural quando precisa. */
+export function unidade(qtd: number, un: string): string {
+  if (Math.round(qtd) === 1) return un;
+  if (un in PLURAL_IRREGULAR) return PLURAL_IRREGULAR[un];
+  if (un.length <= 2 || /s$/i.test(un)) return un;
+  if (/r$/i.test(un)) return `${un}es`;
+  return `${un}s`;
+}
+
+/** "6 cones" */
+export function quantidade(qtd: number, un: string): string {
+  return `${inteiro(qtd)} ${unidade(qtd, un)}`;
+}
+
 export function porcentagem(v: number): string {
   return `${Math.round(v * 100)}%`;
 }

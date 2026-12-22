@@ -21,7 +21,7 @@ interface Auditoria {
 }
 
 const CAMPO =
-  "w-full rounded border border-borda bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado disabled:opacity-50";
+  "w-full rounded border border-borda-forte bg-fundo px-3 py-2 text-sm outline-none focus:border-dourado disabled:opacity-50";
 const BOTAO =
   "rounded bg-texto px-4 py-2 text-sm font-medium text-fundo hover:bg-white disabled:opacity-40";
 
@@ -144,14 +144,9 @@ function Cofre() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <span className="text-texto-2">
-          Conectado como <span className="text-texto">{email}</span>, com verificação em duas etapas
-        </span>
-        <button onClick={sair} className="rounded-lg border border-borda px-3 py-1.5 text-texto-2 hover:text-texto">
-          Sair
-        </button>
-      </div>
+      <p className="text-sm text-texto-2">
+        Conectado como <span className="text-texto">{email}</span>, com verificação em duas etapas
+      </p>
       {erro && <Aviso tom="critico">{erro}</Aviso>}
       <ListaCaixas
         status={status}
@@ -277,7 +272,7 @@ function CaixaSegredo({
           <label htmlFor={`seg-${nome}`} className="font-medium">
             {rotulo}
           </label>
-          <p className="text-xs text-texto-2">{ajuda}</p>
+          <p className="text-[13px] text-texto-2">{ajuda}</p>
         </div>
         {status?.configurado ? (
           <div className="text-right">
@@ -319,7 +314,7 @@ function CaixaSegredo({
             <button
               type="button"
               onClick={() => setVer((v) => !v)}
-              className="absolute top-1/2 right-2 -translate-y-1/2 px-1 text-xs text-texto-2 hover:text-texto"
+              className="absolute top-1/2 right-2 -translate-y-1/2 px-1 text-[13px] text-texto-2 hover:text-texto"
             >
               {ver ? "ocultar" : "mostrar"}
             </button>
@@ -334,17 +329,17 @@ function CaixaSegredo({
               <button type="button" onClick={remover} disabled={ocupado} className="rounded-lg border border-critico/50 px-3 py-2 text-sm text-critico hover:bg-critico/10">
                 Confirmar remoção
               </button>
-              <button type="button" onClick={() => setConfirmarRemocao(false)} className="rounded-lg border border-borda px-3 py-2 text-sm text-texto-2">
+              <button type="button" onClick={() => setConfirmarRemocao(false)} className="rounded-lg border border-borda-forte px-3 py-2 text-sm text-texto-2">
                 Cancelar
               </button>
             </span>
           ) : (
-            <button type="button" onClick={() => setConfirmarRemocao(true)} disabled={desabilitado || ocupado} className="rounded-lg border border-borda px-3 py-2 text-sm text-texto-2 hover:text-critico">
+            <button type="button" onClick={() => setConfirmarRemocao(true)} disabled={desabilitado || ocupado} className="rounded-lg border border-borda-forte px-3 py-2 text-sm text-texto-2 hover:text-critico">
               Remover
             </button>
           ))}
       </form>
-      {mensagem && <p className={`text-xs ${mensagem.tipo === "ok" ? "text-ok-texto" : "text-critico"}`}>{mensagem.texto}</p>}
+      {mensagem && <p className={`text-[13px] ${mensagem.tipo === "ok" ? "text-ok-texto" : "text-critico"}`}>{mensagem.texto}</p>}
     </li>
   );
 }
@@ -410,7 +405,7 @@ function Cadastrar2FA({ onPronto, onSair }: { onPronto: () => void; onSair: () =
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={fator.qr} alt="QR code da verificação em duas etapas" className="h-48 w-48 rounded-lg bg-white p-2" />
-          <details className="text-xs text-texto-2">
+          <details className="text-[13px] text-texto-2">
             <summary className="cursor-pointer">Não consegue ler o QR code?</summary>
             <p className="num mt-1 break-all">Código manual: {fator.segredo}</p>
           </details>
@@ -428,7 +423,7 @@ function Cadastrar2FA({ onPronto, onSair }: { onPronto: () => void; onSair: () =
         }}
       />
       {erro && <p className="text-critico">{erro}</p>}
-      <button onClick={onSair} className="self-start text-xs text-texto-2 hover:text-texto">
+      <button onClick={onSair} className="self-start text-[13px] text-texto-2 hover:text-texto">
         Cancelar e sair
       </button>
     </div>
@@ -456,7 +451,7 @@ function Codigo2FA({ onPronto, onSair }: { onPronto: () => void; onSair: () => v
         }}
       />
       {erro && <p className="text-critico">{erro}</p>}
-      <button onClick={onSair} className="self-start text-xs text-texto-2 hover:text-texto">
+      <button onClick={onSair} className="self-start text-[13px] text-texto-2 hover:text-texto">
         Sair
       </button>
     </div>
