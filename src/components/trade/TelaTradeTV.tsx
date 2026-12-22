@@ -83,7 +83,6 @@ function GraficoQueda({ semanas }: { semanas: number[] }) {
 function Queda({ alerta }: { alerta: AlertaTrade }) {
   const p = alerta.produto;
   const pct = Math.round(p.variacaoVendas * 100);
-  const ultima = p.vendasSemanais[p.vendasSemanais.length - 1] ?? 0;
   return (
     <div className="flex min-w-0 items-center gap-4 lg:gap-[1.4vw]">
       <div className="w-[5.2em] shrink-0 text-right lg:w-auto">
@@ -92,19 +91,15 @@ function Queda({ alerta }: { alerta: AlertaTrade }) {
           {pct <= -100 ? "vendas" : p.periodoVariacao === "mes" ? "no mês" : "na semana"}
         </p>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="tv-grafico">
-          <GraficoQueda semanas={p.vendasSemanais} />
-        </div>
-        <p className="tv-pequeno truncate text-texto-2">
-          Última semana: {ultima === 0 ? "0 vendas" : `${ultima} vendidas`}
-        </p>
+      <div className="tv-grafico min-w-0 flex-1">
+        <GraficoQueda semanas={p.vendasSemanais} />
       </div>
     </div>
   );
 }
 
-function Linha({ alerta }: { alerta: AlertaTrade }) {
+function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
+  const sozinho = grupo.alertas.length === 1;
   const tom = TOM[alerta.gravidade];
 
   const p = alerta.produto;
@@ -116,17 +111,17 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
 
       <div className="flex min-w-0 flex-col gap-[0.4em] lg:gap-[3cqh]">
         <p className="tv-nome truncate leading-tight font-medium" title={p.nome}>{p.nome}</p>
-        <div className="tv-apoio flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        {alerta.gravidade !== grupo.gravidade && (
           <Tag tom={tom}>
             <span className="tv-apoio">{NOME[alerta.gravidade]}</span>
           </Tag>
-          <span className="text-texto-2">{moedaCurta(alerta.valorParado)} parados</span>
-        </div>
-        <p className="tv-pequeno truncate text-texto-2">
-          {inteiro(p.quantidade)} un · {alerta.coberturaDias === null ? "sem venda" : `${inteiro(alerta.coberturaDias)} dias`} · custo{" "}
-          {moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}
-        </p>
-        <p className="tv-pequeno truncate text-critico">{alerta.problema}</p>
+        )}
+        {!sozinho && (
+          <p className="tv-pequeno num truncate text-texto-2">
+            {moedaCurta(alerta.valorParado)} parados · {alerta.coberturaDias === null ? "sem venda" : `${inteiro(alerta.coberturaDias)} dias`} · custo{" "}
+            <span className="text-serio">{moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}</span>
+          </p>
+        )}
       </div>
 
       <Queda alerta={alerta} />
@@ -147,7 +142,7 @@ function Linha({ alerta }: { alerta: AlertaTrade }) {
   );
 }
 
-type Entrada = { tipo: "grupo"; g: GrupoTrade; continua: boolean } | { tipo: "produto"; a: AlertaTrade };
+type Entrada = { tipo: "grupo"; g: GrupoTrade; continua: boolean } | { tipo: "produto"; a: AlertaTrade; g: GrupoTrade };
 
 /** Monta as páginas da TV: cada grupo aparece com a sua faixa e, logo abaixo, os seus produtos. */
 function paginar(grupos: GrupoTrade[]): Entrada[][] {
@@ -170,7 +165,7 @@ function paginar(grupos: GrupoTrade[]): Entrada[][] {
         usado += ALTURA_GRUPO;
         precisaFaixa = false;
       }
-      atual.push({ tipo: "produto", a });
+      atual.push({ tipo: "produto", a, g });
       usado += 1;
       jaComecou = true;
     }
@@ -276,7 +271,7 @@ export function TelaTradeTV() {
             e.tipo === "grupo" ? (
               <FaixaGrupo key={`g-${e.g.grupo}`} g={e.g} continua={e.continua} />
             ) : (
-              <Linha key={e.a.id} alerta={e.a} />
+              <Linha key={e.a.id} alerta={e.a} grupo={e.g} />
             ),
           )}
           <li aria-hidden className="hidden border-t border-borda lg:block" />

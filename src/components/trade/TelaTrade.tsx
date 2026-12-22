@@ -31,7 +31,7 @@ function BlocoGrupo({
   aberto: boolean;
   onAlternar: () => void;
   grande?: boolean;
-  renderProduto: (a: AlertaTrade) => React.ReactNode;
+  renderProduto: (a: AlertaTrade, g: GrupoTrade) => React.ReactNode;
 }) {
   const tom = TOM[g.gravidade];
   const custo = g.custoFinanceiro ?? g.custoFinanceiroMes;
@@ -61,7 +61,7 @@ function BlocoGrupo({
           ›
         </span>
       </button>
-      {aberto && <ul className="border-t border-borda bg-superficie/40 pl-3 sm:pl-6">{g.alertas.map(renderProduto)}</ul>}
+      {aberto && <ul className="border-t border-borda bg-superficie/40 pl-3 sm:pl-6">{g.alertas.map((a) => renderProduto(a, g))}</ul>}
     </li>
   );
 }
@@ -166,10 +166,12 @@ export function TelaTrade({ modoTV = false }: { modoTV?: boolean }) {
             grande={modoTV}
             aberto={abertosAgora.has(g.grupo)}
             onAlternar={() => alternar(g.grupo)}
-            renderProduto={(a) => (
+            renderProduto={(a, grupo) => (
           <LinhaTrade
             key={a.id}
             alerta={a}
+            sozinho={grupo.alertas.length === 1}
+            gravidadeGrupo={grupo.gravidade}
             grande={modoTV}
             onConcluir={(texto) =>
               concluirAlerta({

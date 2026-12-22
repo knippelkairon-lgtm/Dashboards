@@ -1,5 +1,5 @@
 "use client";
-import { cobertura, moeda, moedaCurta, porcentagem } from "@/lib/formato";
+import { cobertura, moedaCurta } from "@/lib/formato";
 import { NOMES_ESTOQUE, type AlertaTrade, type Gravidade } from "@/lib/tipos";
 import { MiniGrafico } from "../MiniGrafico";
 import { BotaoConcluir, Tag, corTom, type Tom } from "../ui";
@@ -32,10 +32,16 @@ export function LinhaTrade({
   alerta,
   onConcluir,
   grande,
+  sozinho,
+  gravidadeGrupo,
 }: {
   alerta: AlertaTrade;
   onConcluir: (texto: string) => void;
   grande?: boolean;
+  /** Único produto do grupo: os números já estão na linha do grupo. */
+  sozinho?: boolean;
+  /** Só mostra a etiqueta do produto se for diferente da do grupo. */
+  gravidadeGrupo?: Gravidade;
 }) {
   const p = alerta.produto;
   const tom = TOM_GRAVIDADE[alerta.gravidade];
@@ -49,23 +55,21 @@ export function LinhaTrade({
       <span aria-hidden className="absolute top-6 bottom-6 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Tag tom={tom} grande={grande}>
-          {NOME_GRAVIDADE[alerta.gravidade]}
-        </Tag>
+        {alerta.gravidade !== gravidadeGrupo && (
+          <Tag tom={tom} grande={grande}>
+            {NOME_GRAVIDADE[alerta.gravidade]}
+          </Tag>
+        )}
         <h3 className={`font-medium ${grande ? "text-3xl" : "text-lg"}`}>{p.nome}</h3>
-        <p className={`text-texto-2 ${grande ? "text-base" : "text-sm"}`}>
-          {NOMES_ESTOQUE[p.estoque]}, {p.quantidade} un, {moedaCurta(alerta.valorParado)} parados
+        <p className={`num text-texto-2 ${grande ? "text-base" : "text-sm"}`}>
+          {NOMES_ESTOQUE[p.estoque]}
+          {!sozinho && (
+            <>
+              {" "}· {p.quantidade} un · {moedaCurta(alerta.valorParado)} parados · cobertura {cobertura(alerta.coberturaDias)} · custo{" "}
+              <span className="text-serio">{moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}</span>
+            </>
+          )}
         </p>
-        <dl className={`num mt-1 grid max-w-md grid-cols-2 gap-3 ${grande ? "text-base" : "text-sm"}`}>
-          <div>
-            <dt className="text-[13px] text-texto-2">Cobertura de estoque</dt>
-            <dd className="font-medium">{cobertura(alerta.coberturaDias)}</dd>
-          </div>
-          <div>
-            <dt className="text-[13px] text-texto-2">{alerta.coberturaDias === null ? "Custo financeiro a cada 30 dias" : "Custo financeiro na cobertura"}</dt>
-            <dd className="font-medium text-serio">{moeda(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}</dd>
-          </div>
-        </dl>
         <div className="mt-3 flex items-end gap-4">
           <MiniGrafico valores={p.vendasSemanais} largura={grande ? 200 : 150} altura={grande ? 52 : 40} />
           <p className={`pb-0.5 font-medium ${grande ? "text-lg" : "text-sm"}`} style={{ color: corTom("critico") }}>
@@ -84,7 +88,7 @@ export function LinhaTrade({
             {NOME_RISCO[alerta.nivelRisco]}
           </Tag>
           <p className="max-w-[68ch]">
-            {alerta.risco} Margem atual de {porcentagem(alerta.margemAtual)}.
+            {alerta.risco}
           </p>
         </div>
       </div>
