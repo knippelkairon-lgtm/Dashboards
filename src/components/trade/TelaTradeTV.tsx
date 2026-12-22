@@ -121,9 +121,8 @@ function Linha({ alerta, grupo }: { alerta: AlertaTrade; grupo: GrupoTrade }) {
           </Tag>
         )}
         {!sozinho && (
-          <p className="tv-pequeno num truncate text-texto-2">
-            {moedaCurta(alerta.valorParado)} parados · {alerta.coberturaDias === null ? "sem venda" : `${inteiro(alerta.coberturaDias)} dias`} · custo{" "}
-            <span className="text-serio">{moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}</span>
+          <p className="tv-apoio num truncate text-texto-2">
+            Custo financeiro <span className="font-semibold text-serio">{moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}</span>
           </p>
         )}
       </div>

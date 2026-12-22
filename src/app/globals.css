@@ -109,10 +109,10 @@ h1,
   .tv-linha { container-type: size; }
   .tv-linha .tv-nome { font-size: min(28cqh, 2.6vw); }
   .tv-linha .tv-acao { font-size: min(26cqh, 2.2vw); line-height: 1.2; }
-  .tv-linha .tv-apoio { font-size: min(15.5cqh, 1.45vw); }
+  .tv-linha .tv-apoio { font-size: min(19cqh, 1.6vw); }
   .tv-linha .tv-pequeno { font-size: min(14.5cqh, 1.3vw); }
   .tv-linha .tv-risco { font-size: min(19cqh, 1.6vw); line-height: 1.25; }
-  .tv-linha .tv-queda { font-size: min(30cqh, 3.2vw); }
+  .tv-linha .tv-queda { font-size: min(50cqh, 4.2vw); }
   .tv-linha .tv-grafico { height: min(42cqh, 5.5vw); }
 }
 .tv-risco { font-size: 14px; }
