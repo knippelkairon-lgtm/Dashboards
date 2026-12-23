@@ -105,7 +105,7 @@ export interface GrupoTrade {
   custoFinanceiroMes: number;
 }
 
-const ORDEM_GRAVIDADE: Record<Gravidade, number> = { critico: 0, alto: 1, medio: 2 };
+export const ORDEM_GRAVIDADE: Record<Gravidade, number> = { critico: 0, alto: 1, medio: 2 };
 
 /**
  * Junta os alertas por grupo de produto (a ação de marketing é feita na categoria).
