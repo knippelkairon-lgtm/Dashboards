@@ -60,30 +60,30 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
       <span className="sr-only">{NOME_URGENCIA[urgencia]}.</span>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="truncate text-[15px] font-medium" title={item.nome}>{item.nome}</h3>
+        <h3 className="truncate text-[15px] font-medium" title={item.nome}>{item.nome}</h3>
+        <div className="flex items-baseline justify-between gap-3 text-[13px]">
           <span
-            className="num shrink-0 text-[13px] font-medium"
+            className="num shrink-0 font-medium"
             style={{ color: urgencia === "monitorar" ? "var(--texto-2)" : corTom(tom) }}
           >
             {statusEstoque(alerta)}
           </span>
-        </div>
-        <div className="flex items-baseline justify-between gap-3 text-[13px]">
-          <span className="truncate text-texto-2" title={item.fornecedor.nome}>{item.fornecedor.nome}</span>
           {alerta.quantidadePedido > 0 ? (
             <span
-              className="num shrink-0 text-texto-2"
+              className="num truncate text-right text-texto-2"
               title={ajustado ? `Necessidade: ${quantidade(alerta.quantidadeSugerida, item.unidade)}; o fornecedor tem pedido mínimo` : undefined}
             >
               Pedir <span className="text-[15px] font-semibold text-texto">{inteiro(alerta.quantidadePedido)}</span>{" "}
               {unidade(alerta.quantidadePedido, item.unidade)}
-              {ajustado && <span className="text-[12px]"> (precisa {inteiro(alerta.quantidadeSugerida)})</span>}
             </span>
           ) : (
             <span className="shrink-0 text-texto-2">Ainda não precisa</span>
           )}
         </div>
+        <p className="truncate text-[12px] text-texto-2" title={item.fornecedor.nome}>
+          {item.fornecedor.nome}
+          {ajustado && alerta.quantidadePedido > 0 && <span> · precisa {inteiro(alerta.quantidadeSugerida)}</span>}
+        </p>
         {juntar && <p className="truncate text-[12px] text-texto-2" title={juntar}>{juntar}</p>}
       </div>
 
