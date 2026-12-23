@@ -38,18 +38,33 @@ export async function GET(req: Request) {
     // DEBUG: despeja as linhas cruas da query de venda IGUAL à leitura (locais = todos mapeados).
     const dump = (new URL(req.url).searchParams.get("dumpvenda") || "").split(",").map((x) => Math.trunc(Number(x))).filter(Boolean).slice(0, 15);
     if (dump.length) {
-      const linhas = await consultar(
-        `SELECT I.CODPROD, I.CODLOCALORIG AS CODLOCAL, ${diasDesde(dialeto, "MAX(C.DTNEG)")} AS DIAS
-         FROM TGFITE I JOIN TGFCAB C ON C.NUNOTA = I.NUNOTA
-         WHERE C.STATUSNOTA = 'L' AND C.TIPMOV = 'V' AND C.DTNEG >= ${dialeto === "oracle" ? "(TRUNC(SYSDATE) - 365)" : "DATEADD(DAY,-365,CAST(GETDATE() AS DATE))"}
-           AND I.CODLOCALORIG IN (${locaisTodos}) AND I.CODPROD IN (${dump.join(", ")})
-         GROUP BY I.CODPROD, I.CODLOCALORIG`,
-      );
+      const diasAtras365 = dialeto === "oracle" ? "(TRUNC(SYSDATE) - 365)" : "DATEADD(DAY,-365,CAST(GETDATE() AS DATE))";
+      // Replica EXATAMENTE a leitura: 4 partes com MOD(CODPROD,4)=j, locais = todos mapeados.
+      const porParte: Record<number, number> = {};
+      const todas: { cod: string; local: number; dias: number }[] = [];
+      for (let j = 0; j < 4; j++) {
+        const mod = dialeto === "oracle" ? `MOD(I.CODPROD, 4) = ${j}` : `(I.CODPROD % 4) = ${j}`;
+        const linhas = await consultar(
+          `SELECT I.CODPROD, I.CODLOCALORIG AS CODLOCAL, ${diasDesde(dialeto, "MAX(C.DTNEG)")} AS DIAS
+           FROM TGFITE I JOIN TGFCAB C ON C.NUNOTA = I.NUNOTA
+           WHERE C.STATUSNOTA = 'L' AND C.TIPMOV = 'V' AND C.DTNEG >= ${diasAtras365}
+             AND I.CODLOCALORIG IN (${locaisTodos}) AND ${mod}
+           GROUP BY I.CODPROD, I.CODLOCALORIG`,
+        );
+        const minhas = linhas.filter((l) => dump.includes(Math.trunc(num(l.CODPROD))));
+        porParte[j] = minhas.length;
+        for (const l of minhas) todas.push({ cod: txt(l.CODPROD), local: num(l.CODLOCAL), dias: num(l.DIAS) });
+      }
+      // Simula o merge da leitura: diasSemVenda por codigo|tipo.
+      const merge: Record<string, number> = {};
+      for (const r of todas) {
+        const tipo = tipoDoLocal.get(r.local);
+        if (!tipo) continue;
+        const k = `${r.cod}|${tipo}`;
+        merge[k] = Math.min(merge[k] ?? 999, r.dias);
+      }
       return Response.json(
-        {
-          locaisMapeados: [...tipoDoLocal.entries()].map(([c, t]) => `${c}=${t}`),
-          linhas: linhas.map((l) => ({ cod: txt(l.CODPROD), local: num(l.CODLOCAL), localMapeado: tipoDoLocal.get(num(l.CODLOCAL)) ?? "FORA", dias: num(l.DIAS) })),
-        },
+        { dump, modDe: dump.map((c) => `${c}%4=${c % 4}`), linhasPorParteMOD: porParte, resultadoMerge: merge, linhas: todas },
         { headers: SEM_CACHE },
       );
     }
