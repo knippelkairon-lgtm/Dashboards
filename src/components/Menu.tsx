@@ -44,7 +44,7 @@ export function Menu() {
     </nav>
     {/* Barra de cima (no lugar da lateral): sobra a largura toda para as telas */}
     <header className="nao-imprimir sticky top-0 z-30 border-b border-borda bg-fundo/95 backdrop-blur">
-      <div className="flex h-14 items-center gap-8 px-4 sm:px-6 md:px-8">
+      <div className="flex h-14 items-center gap-6 px-4 sm:px-6 md:px-8">
         <Link href={itens[0]?.href ?? "/"} aria-label="Início" className="block shrink-0">
           <Logo altura="28px" />
         </Link>
@@ -68,16 +68,16 @@ export function Menu() {
         </nav>
         <div className="ml-auto flex items-center gap-5 text-sm text-texto-2">
           {veTV && (
-            <Link href="/tv" target="_blank" className="hidden underline-offset-4 hover:text-dourado hover:underline lg:block">
+            <Link href="/tv" target="_blank" className="hidden whitespace-nowrap underline-offset-4 hover:text-dourado hover:underline xl:block">
               Abrir na TV
             </Link>
           )}
           {usuario && (
             <>
-              <span className="hidden max-w-48 truncate border-l border-borda pl-5 lg:block" title={`${usuario.email} · ${rotuloPapel(usuario.papel)}`}>
+              <span className="hidden max-w-48 truncate border-l border-borda pl-5 xl:block" title={`${usuario.email} · ${rotuloPapel(usuario.papel)}`}>
                 <span className="text-texto">{usuario.nome}</span> · {rotuloPapel(usuario.papel)}
               </span>
-              <button onClick={abrirTrocaSenha} className="hidden min-h-11 hover:text-texto md:block">Trocar senha</button>
+              <button onClick={abrirTrocaSenha} className="hidden min-h-11 whitespace-nowrap hover:text-texto lg:block">Trocar senha</button>
               <button onClick={sair} className="min-h-11 px-1 hover:text-texto">Sair</button>
             </>
           )}
