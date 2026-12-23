@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 import { cobertura, inteiro, moeda, moedaCurta, porcentagem } from "@/lib/formato";
 import { REGRAS_PADRAO } from "@/lib/regras";
+import { BASE_VENDA_MINIMA } from "@/lib/regras-trade";
 import { NOMES_ESTOQUE, type AlertaTrade, type Gravidade, type RegrasNegocio } from "@/lib/tipos";
 import { BotaoConcluir, Tag, corTom, type Tom } from "../ui";
 
@@ -207,7 +208,10 @@ export function LinhaTrade({
         </p>
         <p className={`num ${T2}`}>
           {inteiro(agora)} un nas últimas 4 semanas
-          {variacao !== null && `, contra ${inteiro(antes)} antes (${variacao > 0 ? "+" : ""}${porcentagem(variacao)})`}
+          {variacao !== null &&
+            (antes < BASE_VENDA_MINIMA
+              ? `, contra ${inteiro(antes)} antes (venda fraca)`
+              : `, contra ${inteiro(antes)} antes (${variacao > 0 ? "+" : ""}${porcentagem(variacao)})`)}
         </p>
         <div className="mt-3">
           <LinhaVendas valores={v} alerta={alerta.gravidade === "critico" || (variacao !== null && variacao < 0)} />

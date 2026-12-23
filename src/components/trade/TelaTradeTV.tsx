@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
 import { hora, moeda, moedaCurta } from "@/lib/formato";
-import { agruparPorGrupo, type GrupoTrade } from "@/lib/regras-trade";
+import { agruparPorGrupo, baseVendaFraca, type GrupoTrade } from "@/lib/regras-trade";
 import { idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import type { AlertaTrade, Gravidade } from "@/lib/tipos";
 import { Logo } from "../Logo";
@@ -42,6 +42,15 @@ function Relogio() {
 function Queda({ alerta }: { alerta: AlertaTrade }) {
   const p = alerta.produto;
   const pct = Math.round(p.variacaoVendas * 100);
+  // Base de venda ridícula (ex.: 1 peça): o % engana, mostra "Venda fraca" em vez de "-100%".
+  if (baseVendaFraca(p)) {
+    return (
+      <div className="flex min-w-0 items-baseline gap-3 lg:block">
+        <p className="numero-grande tv-queda text-texto-2">Fraca</p>
+        <p className="tv-pequeno text-texto-2">venda baixa</p>
+      </div>
+    );
+  }
   return (
     <div className="flex min-w-0 items-baseline gap-3 lg:block">
       <p className="numero-grande tv-queda text-critico">{pct <= -100 ? "Zero" : `${pct}%`}</p>

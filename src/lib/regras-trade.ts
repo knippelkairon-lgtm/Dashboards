@@ -38,9 +38,21 @@ export function custoFinanceiro(valor: number, dias: number, taxaAnual = REGRAS_
   return valor * (Math.pow(1 + taxaAnual, dias / 365) - 1);
 }
 
+/** Vendas das 4 semanas anteriores (a base da variação "no mês"). */
+function vendaBase(p: ProdutoTrade): number {
+  return p.vendasSemanais.slice(0, 4).reduce((s, v) => s + v, 0);
+}
+
+/** Menos que isto vendido no período anterior: a variação % é ruído (ex.: "caiu 100%" de 1 peça). */
+export const BASE_VENDA_MINIMA = 3;
+export function baseVendaFraca(p: ProdutoTrade): boolean {
+  return vendaBase(p) < BASE_VENDA_MINIMA;
+}
+
 /** Pontuação de gravidade: dias sem venda + queda de vendas + dinheiro parado. */
 export function pontuacao(p: ProdutoTrade): number {
-  const queda = Math.max(0, -p.variacaoVendas) * 100;
+  // Com base de venda ridícula, a "queda" não conta (senão 1 peça vira -100% e infla a gravidade).
+  const queda = baseVendaFraca(p) ? 0 : Math.max(0, -p.variacaoVendas) * 100;
   return p.diasSemVenda * 2 + queda + valorParado(p) / 500;
 }
 
@@ -52,6 +64,7 @@ function gravidade(pontos: number): Gravidade {
 
 export function descreverProblema(p: ProdutoTrade): string {
   if (p.diasSemVenda >= 7) return `Sem venda há ${p.diasSemVenda} dias`;
+  if (baseVendaFraca(p)) return "Venda fraca, estoque parado";
   const queda = Math.round(-p.variacaoVendas * 100);
   if (queda >= 20) return `Vendas caíram ${queda}% ${p.periodoVariacao === "mes" ? "no mês" : "na semana"}`;
   return "Estoque alto, giro lento";
