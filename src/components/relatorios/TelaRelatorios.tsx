@@ -1,10 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { dataHora, duracao, inteiro } from "@/lib/formato";
 import { historicoCompleto, useModoRegistros, useRegistros } from "@/lib/registro";
 import { estoqueDoRegistro, horasResposta, mediaHoras } from "@/lib/sla";
 import { ESTOQUES_COMPRAS, NOMES_ESTOQUE, type RegistroAcao, type TipoEstoque } from "@/lib/tipos";
+import { useSessao } from "../Sessao";
 import { Cabecalho, Filtros, Indicadores, Vazio } from "../ui";
+import { RelatorioImpresso } from "./RelatorioImpresso";
 
 type Periodo = "mes" | "mes_passado" | "7d" | "30d" | "personalizado";
 type Tela = "todas" | RegistroAcao["tela"];
@@ -36,6 +39,19 @@ function intervalo(periodo: Periodo, inicio: string, fim: string): [Date, Date] 
     case "personalizado":
       return [new Date(`${inicio}T00:00:00`), new Date(`${fim}T23:59:59`)];
   }
+}
+
+/** Período equivalente logo antes, para comparar: mês com mês (até o mesmo dia), dias com dias. */
+function intervaloAnterior(periodo: Periodo, de: Date, ate: Date): [Date, Date] {
+  if (periodo === "mes" || periodo === "mes_passado") {
+    const inicio = new Date(de.getFullYear(), de.getMonth() - 1, 1);
+    const fimDoMes = new Date(de.getFullYear(), de.getMonth(), 0, 23, 59, 59);
+    if (periodo === "mes_passado") return [inicio, fimDoMes];
+    const mesmoDia = new Date(inicio.getTime() + (ate.getTime() - de.getTime()));
+    return [inicio, mesmoDia < fimDoMes ? mesmoDia : fimDoMes];
+  }
+  const fim = new Date(de.getTime() - 1);
+  return [new Date(fim.getTime() - (ate.getTime() - de.getTime())), fim];
 }
 
 function exportarCSV(linhas: RegistroAcao[]) {
@@ -70,18 +86,46 @@ export function TelaRelatorios() {
   const [inicio, setInicio] = useState(() => paraInput(new Date(Date.now() - 30 * 86_400_000)));
   const [fim, setFim] = useState(() => paraInput(new Date()));
 
-  const linhas = useMemo(() => {
+  const { usuario } = useSessao();
+  const [emitidoEm, setEmitidoEm] = useState(() => new Date());
+
+  const { linhas, anteriores, de, ate } = useMemo(() => {
     const [de, ate] = intervalo(periodo, inicio, fim);
-    return historicoCompleto(registros).filter((r) => {
-      const d = new Date(r.concluidoEm);
-      return (
-        d >= de &&
-        d <= ate &&
-        (tela === "todas" || r.tela === tela) &&
-        (estoque === "todos" || estoqueDoRegistro(r) === estoque)
-      );
-    });
+    const [deAntes, ateAntes] = intervaloAnterior(periodo, de, ate);
+    const filtrados = historicoCompleto(registros).filter(
+      (r) => (tela === "todas" || r.tela === tela) && (estoque === "todos" || estoqueDoRegistro(r) === estoque),
+    );
+    const entre = (a: Date, b: Date) =>
+      filtrados.filter((r) => {
+        const d = new Date(r.concluidoEm);
+        return d >= a && d <= b;
+      });
+    return { linhas: entre(de, ate), anteriores: entre(deAntes, ateAntes), de, ate };
   }, [registros, periodo, inicio, fim, tela, estoque]);
+
+  // Vale para o botão e para o Ctrl+P: hora da emissão certa e nome do arquivo já preenchido no PDF.
+  const temLinhas = linhas.length > 0;
+  useEffect(() => {
+    if (!temLinhas) return;
+    let tituloOriginal: string | null = null;
+    const dia = (d: Date) => d.toLocaleDateString("pt-BR").replace(/\//g, "-");
+    const antes = () => {
+      flushSync(() => setEmitidoEm(new Date()));
+      tituloOriginal ??= document.title;
+      document.title = `Relatório BRK ${dia(de)} a ${dia(ate)}`;
+    };
+    const depois = () => {
+      if (tituloOriginal !== null) document.title = tituloOriginal;
+      tituloOriginal = null;
+    };
+    window.addEventListener("beforeprint", antes);
+    window.addEventListener("afterprint", depois);
+    return () => {
+      depois();
+      window.removeEventListener("beforeprint", antes);
+      window.removeEventListener("afterprint", depois);
+    };
+  }, [temLinhas, de, ate]);
 
   const datasInvertidas = periodo === "personalizado" && inicio > fim;
   const BOTAO = "min-h-10 rounded border border-borda-forte px-3 py-2 text-sm text-texto hover:bg-superficie-2 disabled:cursor-not-allowed disabled:opacity-40";
@@ -90,7 +134,21 @@ export function TelaRelatorios() {
   const ate24h = linhas.filter((r) => horasResposta(r) <= 24).length;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <>
+    {temLinhas && (
+      <RelatorioImpresso
+        linhas={linhas}
+        anteriores={anteriores}
+        de={de}
+        ate={ate}
+        tela={tela === "todas" ? "Todas" : tela === "compras" ? "Assistente de Compras" : "Trade Marketing"}
+        estoque={estoque === "todos" ? "Todos" : NOMES_ESTOQUE[estoque]}
+        emitidoEm={emitidoEm}
+        emitidoPor={usuario?.nome}
+        comExemplo={modo === "local"}
+      />
+    )}
+    <div className={`mx-auto max-w-6xl ${temLinhas ? "nao-imprimir" : ""}`}>
       <Cabecalho
         titulo="Relatórios"
         subtitulo="O que foi feito com cada alerta e o tempo de resposta (SLA)."
@@ -219,5 +277,6 @@ export function TelaRelatorios() {
         </p>
       )}
     </div>
+    </>
   );
 }

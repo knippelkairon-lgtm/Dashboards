@@ -175,11 +175,224 @@ h1,
     --borda: #d0d0d0;
     --texto: #191919;
     --texto-2: #555555;
+    --critico: #b42318;
+    --serio: #b54708;
   }
   html {
     color-scheme: light;
   }
   .nao-imprimir {
     display: none !important;
+  }
+}
+
+/* Relatório em A4 (impressão e PDF). Medidas em pt/mm: é papel, não tela. */
+.relatorio-impresso {
+  display: none;
+}
+@page relatorio {
+  size: A4;
+  margin: 14mm 14mm 18mm;
+  @bottom-left {
+    content: "BRK, relatório de alertas. Uso interno.";
+    font: 7.5pt Archivo, Arial, sans-serif;
+    color: #555555;
+  }
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font: 7.5pt Archivo, Arial, sans-serif;
+    color: #555555;
+  }
+}
+@media print {
+  /* Solta as caixas da tela, para o papel não herdar margens nem altura mínima */
+  main:has(.relatorio-impresso) {
+    padding: 0;
+  }
+  div:has(> main .relatorio-impresso) {
+    display: block;
+    min-height: 0;
+  }
+
+  .relatorio-impresso {
+    display: block;
+    page: relatorio;
+    font-size: 8.5pt;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .relatorio-impresso h2 {
+    font-size: 14pt;
+  }
+  .ri-apoio {
+    display: block;
+    font-size: 7.5pt;
+    color: var(--texto-2);
+  }
+  .ri-dir {
+    text-align: right !important;
+  }
+
+  .ri-topo {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 6mm;
+    border-bottom: 1.5pt solid var(--texto);
+  }
+  .ri-topo img {
+    height: 15mm;
+    width: auto;
+  }
+  .ri-topo > div {
+    text-align: right;
+  }
+  .ri-topo h1 {
+    font-size: 23pt;
+  }
+  .ri-topo p {
+    margin-top: 1.5mm;
+    font-size: 10pt;
+  }
+
+  .ri-ficha {
+    display: flex;
+    justify-content: space-between;
+    gap: 6mm;
+    padding: 3mm 0;
+    border-bottom: 0.5pt solid var(--borda);
+  }
+  .ri-ficha dt {
+    font-size: 7.5pt;
+    color: var(--texto-2);
+  }
+  .ri-ficha dd {
+    font-weight: 600;
+  }
+  .ri-exemplo {
+    margin-top: 3mm;
+    font-weight: 600;
+    color: var(--critico);
+  }
+
+  .ri-indicadores {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6mm;
+    margin-top: 8mm;
+  }
+  .ri-indicadores .numero-grande {
+    margin-bottom: 2mm;
+    font-size: 25pt;
+  }
+
+  /* Barra com o mesmo corte inclinado das letras do logo */
+  .ri-tempo {
+    margin-top: 9mm;
+    break-inside: avoid;
+  }
+  .ri-barra {
+    display: flex;
+    gap: 1mm;
+    height: 8mm;
+    margin: 3.5mm 1.4mm 3mm;
+  }
+  .ri-barra span {
+    flex-basis: 0;
+    min-width: 1.5mm;
+    transform: skewX(-19deg);
+  }
+  .ri-tempo ul {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6mm;
+  }
+  .ri-tempo li {
+    display: flex;
+    gap: 2mm;
+  }
+  .ri-tempo li i {
+    flex: none;
+    width: 2.4mm;
+    height: 2.4mm;
+    margin-top: 0.9mm;
+    transform: skewX(-19deg);
+  }
+  .ri-tempo li strong {
+    display: block;
+  }
+
+  .ri-resumos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: start;
+    gap: 8mm;
+    margin-top: 9mm;
+    break-inside: avoid;
+  }
+  .relatorio-impresso table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .relatorio-impresso th {
+    padding-bottom: 1.5mm;
+    font-size: 7.5pt;
+    font-weight: 600;
+    white-space: nowrap;
+    vertical-align: bottom;
+    border-bottom: 0.75pt solid var(--texto);
+  }
+  .relatorio-impresso td {
+    vertical-align: top;
+    border-bottom: 0.5pt solid var(--borda);
+  }
+  .ri-resumo td {
+    padding: 1.3mm 0;
+  }
+
+  .ri-detalhe {
+    margin-top: 10mm;
+  }
+  .ri-secao {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 3mm;
+    break-after: avoid;
+  }
+  .ri-secao p {
+    color: var(--texto-2);
+  }
+  .ri-tabela {
+    table-layout: fixed;
+  }
+  .ri-tabela thead {
+    display: table-header-group; /* repete em toda página */
+  }
+  .ri-tabela tr {
+    break-inside: avoid;
+  }
+  .ri-tabela td {
+    padding: 1.8mm 3mm 1.8mm 0;
+    overflow-wrap: anywhere;
+  }
+  .ri-tabela td:last-child {
+    padding-right: 0;
+    white-space: nowrap;
+  }
+  .ri-tabela td > span:not(.ri-apoio) {
+    font-size: 8.5pt;
+  }
+  .ri-lento {
+    font-weight: 700;
+    color: var(--critico);
+  }
+  .ri-nota {
+    margin-top: 5mm;
+    font-size: 7.5pt;
+    color: var(--texto-2);
   }
 }

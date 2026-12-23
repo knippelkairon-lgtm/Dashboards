@@ -80,13 +80,31 @@ function sql(d: Dialeto) {
     semana: (col: string) => (d === "oracle" ? `FLOOR((TRUNC(SYSDATE) - TRUNC(${col})) / 7)` : `(DATEDIFF(DAY, ${col}, GETDATE()) / 7)`),
     /** Dias desde a data. */
     diasDesde: (expr: string) => (d === "oracle" ? `(TRUNC(SYSDATE) - TRUNC(${expr}))` : `DATEDIFF(DAY, ${expr}, GETDATE())`),
-    parte: (col: string, j: number) => (d === "oracle" ? `MOD(${col}, ${PARTES}) = ${j}` : `(${col} % ${PARTES}) = ${j}`),
+    /** Filtro de bucket disjunto: resto = CODPROD mod módulo. */
+    parte: (col: string, modulo: number, resto: number) => (d === "oracle" ? `MOD(${col}, ${modulo}) = ${resto}` : `(${col} % ${modulo}) = ${resto}`),
   };
+}
+
+// O DbExplorer do Sankhya corta a resposta em 5.000 linhas, sem avisar. Quando uma parte bate
+// nesse teto, ela é subdividida em buckets disjuntos menores (por CODPROD) até caber tudo.
+const LIMITE_DBEXPLORER = 5000;
+
+async function buscarBucket(
+  montar: (filtro: (col: string) => string) => string,
+  s: ReturnType<typeof sql>,
+  modulo: number,
+  resto: number,
+): Promise<Linha[]> {
+  const linhas = await consultar(montar((col) => s.parte(col, modulo, resto)));
+  if (linhas.length < LIMITE_DBEXPLORER) return linhas;
+  // Pode ter sido cortada: divide este bucket em 4 sub-buckets disjuntos e soma.
+  const subs = await Promise.all([0, 1, 2, 3].map((k) => buscarBucket(montar, s, modulo * 4, resto + k * modulo)));
+  return subs.flat();
 }
 
 async function emPartes(montar: (filtro: (col: string) => string) => string, d: Dialeto): Promise<Linha[]> {
   const s = sql(d);
-  const partes = await Promise.all(Array.from({ length: PARTES }, (_, j) => consultar(montar((col) => s.parte(col, j)))));
+  const partes = await Promise.all(Array.from({ length: PARTES }, (_, j) => buscarBucket(montar, s, PARTES, j)));
   return partes.flat();
 }
 
