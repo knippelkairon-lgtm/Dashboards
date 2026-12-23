@@ -63,14 +63,14 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
       <p className="truncate text-[13px] text-texto-2">{detalhe}</p>
       {minimo && <p className="truncate text-[13px] text-texto-2" title={minimo}>{minimo}</p>}
 
-      <div className="mt-2 flex items-end justify-between gap-3">
+      <p className="mt-1.5 truncate text-sm">
+        <span className="font-medium" style={{ color: critico || urgencia !== "monitorar" ? corTom(tom) : undefined }}>
+          {prazoCompra(alerta.diasAteComprar)}
+        </span>
+        <span className="num text-texto-2">, acaba em {alerta.diasAteAcabar} dias</span>
+      </p>
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm">
-            <span className="font-medium" style={{ color: critico || urgencia !== "monitorar" ? corTom(tom) : undefined }}>
-              {prazoCompra(alerta.diasAteComprar)}
-            </span>
-            <span className="num text-texto-2">, acaba em {alerta.diasAteAcabar} dias</span>
-          </p>
           <p className="num leading-tight" title={ajustado ? `Necessidade: ${quantidade(alerta.quantidadeSugerida, item.unidade)}; o fornecedor tem pedido mínimo` : undefined}>
             {alerta.quantidadePedido > 0 ? (
               <>
