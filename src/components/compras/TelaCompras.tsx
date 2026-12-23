@@ -181,7 +181,7 @@ export function TelaCompras() {
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
 
       {dados ? (
-        <div className={`grid gap-3 md:grid-cols-2 lg:min-h-[480px] lg:grid-cols-4 2xl:gap-4 lg:h-[calc(100dvh-190px)]`}>
+        <div className={`grid gap-3 md:grid-cols-2 lg:min-h-[480px] lg:grid-cols-4 2xl:gap-4 lg:h-[calc(100dvh-150px)]`}>
           {ESTOQUES_COMPRAS.map((e) => (
             <QuadroEstoque key={e} estoque={e} alertas={porEstoque.get(e) ?? []} registros={registros} onConcluir={concluir} />
           ))}

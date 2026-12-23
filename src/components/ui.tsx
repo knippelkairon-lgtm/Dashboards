@@ -75,7 +75,6 @@ export function Cabecalho({
 }) {
   return (
     <>
-    {fonte === "exemplo" && <FaixaExemplo />}
     <header className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-borda ${grande ? "mb-8 pb-6" : compacto ? "mb-5 pb-4" : "mb-6 pb-5"}`}>
       <div className="flex items-end gap-6">
         {extra}
@@ -85,6 +84,11 @@ export function Cabecalho({
         </div>
       </div>
       <div className="nao-imprimir flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-texto-2">
+        {fonte === "exemplo" && (
+          <span className="font-medium text-aviso" title="Os números são fictícios. Não use para comprar ou agir.">
+            Dados de exemplo
+          </span>
+        )}
         {atualizadoEm && <span className={grande ? "text-base" : ""}>Atualizado às {hora(atualizadoEm)}</span>}
         {onAtualizar && (
           <button

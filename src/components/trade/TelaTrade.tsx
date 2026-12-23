@@ -234,7 +234,7 @@ export function TelaTrade() {
       {!erro && dados && ativos.length === 0 && <Vazio>Nenhum produto em alerta agora.</Vazio>}
 
       {dados && grupo ? (
-        <div className="grid gap-3 lg:h-[calc(100dvh-190px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="grid gap-3 lg:h-[calc(100dvh-150px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]">
           <div className="max-h-[50vh] min-h-0 lg:max-h-none">
             <ListaCategorias grupos={grupos} atual={grupo.grupo} onEscolher={setEscolhido} />
           </div>
