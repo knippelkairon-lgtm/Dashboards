@@ -12,6 +12,12 @@ import { useSessao } from "../Sessao";
 import { usePainel } from "../usePainel";
 import { LinhaTrade, NOME_GRAVIDADE, TOM_GRAVIDADE } from "./LinhaTrade";
 
+/** Cobertura curta para caber no topo da coluna: "302 dias" ou "6,6 anos". */
+function coberturaCurta(dias: number | null): string {
+  if (dias !== null && dias >= 365) return `${(dias / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos`;
+  return cobertura(dias);
+}
+
 const SELIC = `Selic ${(REGRAS_PADRAO.taxaSelicAnual * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% a.a.`;
 
 /** Coluna de um grupo de produto (ex.: Calça jeans): números da categoria no topo e cada produto abaixo. */
@@ -42,7 +48,7 @@ function ColunaGrupo({
         </div>
         <dl className="grid grid-cols-3 gap-2">
           <Valor rotulo="Parado" valor={moedaCurta(g.valorParado)} />
-          <Valor rotulo="Cobertura" valor={cobertura(g.coberturaDias)} />
+          <Valor rotulo="Cobertura" valor={coberturaCurta(g.coberturaDias)} />
           <Valor
             rotulo={g.coberturaDias === null ? "Custo / 30 dias" : "Custo financeiro"}
             valor={moeda(custo)}
