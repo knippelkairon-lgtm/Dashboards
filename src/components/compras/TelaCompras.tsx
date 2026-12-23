@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { PainelCompras } from "@/lib/dados";
-import { duracao, inteiro } from "@/lib/formato";
+import { duracao, inteiro, quantidade } from "@/lib/formato";
 import { concluirAlerta, idsOcultos, historicoCompleto, marcarVistos, useRegistros } from "@/lib/registro";
 import { ROTULO_URGENCIA } from "@/lib/regras";
 import { doMesAtual, estoqueDoRegistro, mediaHoras } from "@/lib/sla";
@@ -84,6 +84,51 @@ function QuadroEstoque({
   );
 }
 
+/** Produção própria: itens feitos/transferidos dentro da BRK, sem compra externa. Não entram na compra;
+ *  ficam numa seção recolhida, só para consulta (por estoque, do maior giro para o menor). */
+function ProducaoPropria({ alertas }: { alertas: AlertaCompra[] }) {
+  const porEstoque = useMemo(() => {
+    const m = new Map<TipoEstoque, AlertaCompra[]>();
+    for (const a of [...alertas].sort((x, y) => y.item.consumoDiario - x.item.consumoDiario)) {
+      const l = m.get(a.item.estoque) ?? [];
+      l.push(a);
+      m.set(a.item.estoque, l);
+    }
+    return m;
+  }, [alertas]);
+  if (alertas.length === 0) return null;
+
+  return (
+    <details className="nao-imprimir mt-8 border-t border-borda">
+      <summary className="cursor-pointer select-none py-4 text-sm text-texto-2 hover:text-texto">
+        Produção própria — não se compra ({inteiro(alertas.length)})
+      </summary>
+      <p className="mb-3 max-w-prose text-[13px] text-texto-2">
+        Itens feitos ou transferidos dentro da BRK, sem fornecedor externo. Ficam fora da compra; a reposição é por produção.
+      </p>
+      <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+        {ESTOQUES_COMPRAS.filter((e) => porEstoque.get(e)?.length).map((e) => (
+          <div key={e}>
+            <h3 className="mb-1.5 text-[13px] font-medium text-texto-2">
+              {NOMES_ESTOQUE[e]} <span className="num">({porEstoque.get(e)!.length})</span>
+            </h3>
+            <ul className="divide-y divide-borda/70">
+              {porEstoque.get(e)!.map((a) => (
+                <li key={a.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[13px]">
+                  <span className="min-w-0 break-words" title={a.item.nome}>{a.item.nome}</span>
+                  <span className="num shrink-0 text-texto-2" title="Giro médio por dia (venda + produção)">
+                    {quantidade(a.item.consumoDiario, a.item.unidade)}/dia
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 /** Leva até o item na tela e faz ele piscar de leve. */
 function irPara(id: string) {
   const el = document.getElementById(`alerta-${id}`);
@@ -101,18 +146,21 @@ export function TelaCompras() {
 
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
+  // Compra = fornecedor externo. Produção própria (feita/transferida dentro da BRK) vai à parte: não se compra.
+  const paraComprar = useMemo(() => ativos.filter((a) => !a.item.producaoPropria), [ativos]);
+  const producao = useMemo(() => ativos.filter((a) => a.item.producaoPropria), [ativos]);
   const porEstoque = useMemo(() => {
     const m = new Map<TipoEstoque, AlertaCompra[]>(ESTOQUES_COMPRAS.map((e) => [e, []]));
-    for (const a of ativos) m.get(a.item.estoque)?.push(a);
+    for (const a of paraComprar) m.get(a.item.estoque)?.push(a);
     return m;
-  }, [ativos]);
+  }, [paraComprar]);
 
   useEffect(() => {
     if (dados) marcarVistos(dados.alertas.map((a) => a.id));
   }, [dados]);
 
-  const urgentes = ativos.filter((a) => a.urgencia === "urgente").length;
-  const criticos = useMemo(() => ativos.filter(ehCritico).sort((a, b) => a.diasAteComprar - b.diasAteComprar), [ativos]);
+  const urgentes = paraComprar.filter((a) => a.urgencia === "urgente").length;
+  const criticos = useMemo(() => paraComprar.filter(ehCritico).sort((a, b) => a.diasAteComprar - b.diasAteComprar), [paraComprar]);
   // "Ciente" apaga a borda vermelha até aparecer um item crítico novo.
   const chaveCriticos = criticos.map((a) => a.id).sort().join(",");
   const [ciente, setCiente] = useState<string | null>(null);
@@ -166,7 +214,7 @@ export function TelaCompras() {
               ) : (
                 <span className={urgentes ? "text-critico" : ""}>{urgentes ? `${urgentes} para comprar hoje` : "Nada urgente hoje"}</span>
               )}
-              <span>{ativos.length} em alerta</span>
+              <span>{paraComprar.length} em alerta</span>
               {alarmeLigado && (
                 <button
                   onClick={() => {
@@ -197,6 +245,8 @@ export function TelaCompras() {
       ) : (
         !erro && <div className="h-[60vh]" aria-hidden />
       )}
+
+      {dados && <ProducaoPropria alertas={producao} />}
 
       <ConcluidosRecentes tela="compras" registros={registros} />
     </div>

@@ -25,6 +25,7 @@ export interface ItemEstoque {
   consumoDiario: number; // média de vendas + uso na produção (sem ajustes)
   custoUnitario: number;
   fornecedor: Fornecedor;
+  producaoPropria: boolean; // nunca comprado de fornecedor externo (feito/transferido internamente)
 }
 
 export interface Fornecedor {

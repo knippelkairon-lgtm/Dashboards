@@ -11,7 +11,7 @@ const F = {
   acessorios: { codigo: "106", nome: "Acessórios Prime", prazoEntregaDias: 35, pedidoMinimo: 120 },
 } satisfies Record<string, Fornecedor>;
 
-export const ITENS_ESTOQUE_EXEMPLO: ItemEstoque[] = [
+const ITENS_COMPRADOS_EXEMPLO: Omit<ItemEstoque, "producaoPropria">[] = [
   { codigo: "2001", nome: "Tecido Algodão Premium Preto", estoque: "materia_prima", unidade: "m", quantidade: 540, consumoDiario: 30, custoUnitario: 18.9, fornecedor: F.malharia },
   { codigo: "2002", nome: "Tecido Algodão Premium Off-White", estoque: "materia_prima", unidade: "m", quantidade: 900, consumoDiario: 22, custoUnitario: 18.9, fornecedor: F.malharia },
   { codigo: "2003", nome: "Malha Dry Fit Grafite", estoque: "materia_prima", unidade: "m", quantidade: 1500, consumoDiario: 15, custoUnitario: 22.5, fornecedor: F.malharia },
@@ -25,6 +25,18 @@ export const ITENS_ESTOQUE_EXEMPLO: ItemEstoque[] = [
   { codigo: "4002", nome: "Boné Aba Curva BRK", estoque: "revenda", unidade: "un", quantidade: 18, consumoDiario: 0.35, custoUnitario: 38, fornecedor: F.acessorios },
   { codigo: "5001", nome: "Camiseta Oversized Preta", estoque: "loja", unidade: "un", quantidade: 35, consumoDiario: 2.2, custoUnitario: 46, fornecedor: F.textil },
   { codigo: "5002", nome: "Camiseta Básica Preta", estoque: "loja", unidade: "un", quantidade: 80, consumoDiario: 2.5, custoUnitario: 24, fornecedor: F.textil },
+];
+
+const FORNECEDOR_PRODUCAO = { codigo: "", nome: "Produção própria", prazoEntregaDias: 15, pedidoMinimo: 0 };
+// Itens feitos/transferidos internamente (sem compra externa): aparecem na seção separada.
+const ITENS_PRODUCAO_EXEMPLO: Omit<ItemEstoque, "producaoPropria">[] = [
+  { codigo: "6001", nome: "Camisa Personalizada BRK Master M.Longa - G", estoque: "revenda", unidade: "un", quantidade: 0, consumoDiario: 12, custoUnitario: 39, fornecedor: FORNECEDOR_PRODUCAO },
+  { codigo: "6002", nome: "Camisa Agro BRK Camuflada - GG", estoque: "revenda", unidade: "un", quantidade: 0, consumoDiario: 4, custoUnitario: 41, fornecedor: FORNECEDOR_PRODUCAO },
+];
+
+export const ITENS_ESTOQUE_EXEMPLO: ItemEstoque[] = [
+  ...ITENS_COMPRADOS_EXEMPLO.map((i) => ({ ...i, producaoPropria: false })),
+  ...ITENS_PRODUCAO_EXEMPLO.map((i) => ({ ...i, producaoPropria: true })),
 ];
 
 const produtos: Record<string, ProdutoTrade> = {

@@ -159,11 +159,16 @@ export async function lerSankhya(): Promise<DadosSankhya> {
   // Índices auxiliares
   const prod = new Map(cadastro.map((l) => [txt(l.CODPROD), l]));
   const custo = new Map(custos.map((l) => [txt(l.CODPROD), num(l.CUSTO)]));
+  // Só consideramos fornecedor quem é externo (nome não começa com "BRK"): as empresas
+  // do grupo (BRK IND, BRK AGRO, BRK STORE...) são transferência interna, não compra.
+  const ehExterno = (nome: string) => !/^BRK\b/i.test(nome.trim());
   const fornecedor = new Map<string, { codigo: string; nome: string; dias: number }>();
   for (const l of compras) {
+    const nome = txt(l.NOMEPARC);
+    if (!ehExterno(nome)) continue;
     const c = txt(l.CODPROD);
     const atual = fornecedor.get(c);
-    if (!atual || num(l.DIAS) < atual.dias) fornecedor.set(c, { codigo: txt(l.CODPARC), nome: txt(l.NOMEPARC), dias: num(l.DIAS) });
+    if (!atual || num(l.DIAS) < atual.dias) fornecedor.set(c, { codigo: txt(l.CODPARC), nome, dias: num(l.DIAS) });
   }
 
   // Agrupa por produto + estoque (vários locais podem ser do mesmo estoque)
@@ -232,10 +237,11 @@ export async function lerSankhya(): Promise<DadosSankhya> {
         custoUnitario: custoUnit,
         fornecedor: {
           codigo: f?.codigo ?? "",
-          nome: f?.nome || "Sem compra registrada",
+          nome: f?.nome || "Produção própria",
           prazoEntregaDias: PRAZO_ENTREGA_PADRAO_DIAS,
           pedidoMinimo: 0,
         },
+        producaoPropria: !f,
       });
     }
 
