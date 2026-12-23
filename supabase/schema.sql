@@ -91,7 +91,7 @@ create table if not exists sincronizacoes (
 
 create table if not exists segredos (
   nome text primary key check (nome in (
-    'ANTHROPIC_API_KEY','SANKHYA_URL','SANKHYA_TOKEN','SANKHYA_APPKEY','SANKHYA_USUARIO','SANKHYA_SENHA'
+    'ANTHROPIC_API_KEY','SANKHYA_CLIENT_ID','SANKHYA_CLIENT_SECRET','SANKHYA_X_TOKEN'
   )),
   valor_cifrado text not null check (valor_cifrado like 'v1.%'),
   final text check (final is null or char_length(final) <= 4),

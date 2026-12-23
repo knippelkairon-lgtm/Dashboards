@@ -13,9 +13,9 @@ interface Resultado {
 }
 
 async function sincronizar(): Promise<Resultado> {
-  const sankhyaUrl = await obterSegredo("SANKHYA_URL").catch(() => null);
+  const sankhyaId = await obterSegredo("SANKHYA_CLIENT_ID").catch(() => null);
   // TODO (fase Sankhya): rodar as consultas do Sankhya e gravar no Supabase antes do agente.
-  const sankhya = sankhyaUrl
+  const sankhya = sankhyaId
     ? "Leitura do Sankhya ainda não construída."
     : "Chaves do Sankhya ainda não cadastradas.";
 

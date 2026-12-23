@@ -20,18 +20,9 @@ export const CATALOGO_SEGREDOS: DefinicaoSegredo[] = [
     padrao: /^sk-ant-[A-Za-z0-9_-]{20,}$/,
     mensagemPadrao: "A chave do Claude começa com sk-ant-",
   },
-  {
-    nome: "SANKHYA_URL",
-    rotulo: "Endereço (URL) da API",
-    grupo: "Sankhya",
-    ajuda: "Endereço do ambiente Sankhya. Precisa começar com https://",
-    padrao: /^https:\/\/[^\s]+$/,
-    mensagemPadrao: "Use um endereço que comece com https://",
-  },
-  { nome: "SANKHYA_TOKEN", rotulo: "Token de integração", grupo: "Sankhya", ajuda: "Token fornecido pelo administrador do Sankhya." },
-  { nome: "SANKHYA_APPKEY", rotulo: "AppKey", grupo: "Sankhya", ajuda: "Chave do aplicativo cadastrado no Sankhya." },
-  { nome: "SANKHYA_USUARIO", rotulo: "Usuário da integração", grupo: "Sankhya", ajuda: "Usuário criado só para a integração (sem permissão de alterar dados)." },
-  { nome: "SANKHYA_SENHA", rotulo: "Senha do usuário da integração", grupo: "Sankhya", ajuda: "Senha do usuário acima." },
+  { nome: "SANKHYA_CLIENT_ID", rotulo: "Client ID", grupo: "Sankhya", ajuda: "Identificador do aplicativo, fornecido por quem liberou o acesso ao Sankhya." },
+  { nome: "SANKHYA_CLIENT_SECRET", rotulo: "Client Secret", grupo: "Sankhya", ajuda: "Senha do aplicativo (vem junto com o Client ID)." },
+  { nome: "SANKHYA_X_TOKEN", rotulo: "X-Token", grupo: "Sankhya", ajuda: "Token da empresa no Sankhya (enviado no cabeçalho X-Token)." },
 ];
 
 export const TAMANHO_MAXIMO_SEGREDO = 4096;
