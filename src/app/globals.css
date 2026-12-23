@@ -245,6 +245,7 @@ h1,
   .ri-topo img {
     height: 15mm;
     width: auto;
+    margin-left: -2mm; /* o SVG tem folga interna: alinha a letra com a margem */
   }
   .ri-topo > div {
     text-align: right;
@@ -351,6 +352,11 @@ h1,
   }
   .ri-resumo td {
     padding: 1.3mm 0;
+    overflow-wrap: anywhere;
+  }
+  .ri-resumo .ri-dir {
+    padding-left: 3mm;
+    white-space: nowrap;
   }
 
   .ri-detalhe {

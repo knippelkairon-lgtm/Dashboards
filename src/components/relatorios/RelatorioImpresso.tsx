@@ -25,12 +25,26 @@ function capitalizar(t: string) {
   return t.charAt(0) + t.slice(1).toLowerCase();
 }
 
+/** Quem não tem nome cadastrado aparece pelo e-mail: no papel basta a parte antes do @. */
+function nomePessoa(usuario: string) {
+  return usuario.split("@")[0];
+}
+
 function percentual(parte: number, total: number) {
   return `${Math.round((parte / total) * 100)}%`;
 }
 
 function dataLonga(d: Date) {
   return d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** "1 a 23 de dezembro de 2026", sem repetir mês e ano quando são iguais. */
+function periodoPorExtenso(de: Date, ate: Date) {
+  if (de.toDateString() === ate.toDateString()) return dataLonga(ate);
+  const mesmoAno = de.getFullYear() === ate.getFullYear();
+  if (mesmoAno && de.getMonth() === ate.getMonth()) return `${de.getDate()} a ${dataLonga(ate)}`;
+  const inicio = mesmoAno ? de.toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) : dataLonga(de);
+  return `${inicio} a ${dataLonga(ate)}`;
 }
 
 interface Grupo {
@@ -50,7 +64,7 @@ function agrupar(linhas: RegistroAcao[], chave: (r: RegistroAcao) => string): Gr
 }
 
 function resumirResponsaveis(linhas: RegistroAcao[]): Grupo[] {
-  const grupos = agrupar(linhas, (r) => r.usuario);
+  const grupos = agrupar(linhas, (r) => nomePessoa(r.usuario));
   if (grupos.length <= MAX_RESPONSAVEIS) return grupos;
   const resto = grupos.slice(MAX_RESPONSAVEIS - 1);
   return [
@@ -96,7 +110,7 @@ function Detalhe({ titulo, linhas }: { titulo: string; linhas: RegistroAcao[] })
       <table className="ri-tabela">
         <colgroup>
           <col style={{ width: "12%" }} />
-          <col style={{ width: "27%" }} />
+          <col style={{ width: "26%" }} />
           <col style={{ width: "13%" }} />
           <col />
           <col style={{ width: "12%" }} />
@@ -130,7 +144,7 @@ function Detalhe({ titulo, linhas }: { titulo: string; linhas: RegistroAcao[] })
                   <Tag tom={TOM_URGENCIA[r.urgencia] ?? "neutro"}>{capitalizar(r.urgencia)}</Tag>
                 </td>
                 <td>{r.oQueFoiFeito}</td>
-                <td>{r.usuario}</td>
+                <td>{nomePessoa(r.usuario)}</td>
                 <td className={`ri-dir ${horas > 72 ? "ri-lento" : ""}`}>{duracao(horas)}</td>
               </tr>
             );
@@ -196,16 +210,14 @@ export function RelatorioImpresso({
         <img src="/logo.svg" alt="BRK" />
         <div>
           <h1>Relatório de alertas</h1>
-          <p>
-            {dataLonga(de)} a {dataLonga(ate)}
-          </p>
+          <p>{periodoPorExtenso(de, ate)}</p>
         </div>
       </header>
 
       <dl className="ri-ficha">
         <div><dt>Tela</dt><dd>{tela}</dd></div>
         <div><dt>Estoque</dt><dd>{estoque}</dd></div>
-        {emitidoPor && <div><dt>Emitido por</dt><dd>{emitidoPor}</dd></div>}
+        {emitidoPor && <div><dt>Emitido por</dt><dd>{nomePessoa(emitidoPor)}</dd></div>}
         <div><dt>Emitido em</dt><dd>{dataHora(emitidoEm.toISOString())}</dd></div>
       </dl>
 
