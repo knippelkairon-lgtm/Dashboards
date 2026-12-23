@@ -37,8 +37,9 @@ export async function GET(req: Request) {
     // Produtos do grupo que o Trade mostraria (estoque > 0 nos locais de revenda/loja), até 25.
     const prods = await consultar(
       `SELECT DISTINCT P.CODPROD, P.DESCRPROD
-       FROM TGFPRO P JOIN TGFEST E ON E.CODPROD = P.CODPROD
-       WHERE P.DESCRGRUPOPROD = '${grupo}' AND E.CODPARC = 0 AND E.TIPO = 'P'
+       FROM TGFPRO P JOIN TGFGRU G ON G.CODGRUPOPROD = P.CODGRUPOPROD
+         JOIN TGFEST E ON E.CODPROD = P.CODPROD
+       WHERE G.DESCRGRUPOPROD = '${grupo}' AND E.CODPARC = 0 AND E.TIPO = 'P'
          AND E.CODLOCAL IN (${locaisTradeSql}) AND (E.ESTOQUE - E.RESERVADO) > 0`,
     );
     const codigos = [...new Set(prods.map((p) => Math.trunc(num(p.CODPROD))))].filter(Number.isFinite).slice(0, 25);
