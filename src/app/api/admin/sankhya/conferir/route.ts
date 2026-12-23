@@ -35,6 +35,46 @@ export async function GET(req: Request) {
     const tipoDoLocal = new Map(mapa.map((m) => [m.codlocal, m.estoque]));
     const locais = mapa.map((m) => Math.trunc(m.codlocal)).join(", ");
 
+    // DEBUG de um item: dump das saídas cruas dos últimos 56 dias, com a semana de cada.
+    const itemDebug = new URL(req.url).searchParams.get("item");
+    if (itemDebug) {
+      const cod = Math.trunc(Number(itemDebug));
+      const semana = dialeto === "oracle" ? "FLOOR((TRUNC(SYSDATE) - TRUNC(C.DTNEG)) / 7)" : "(DATEDIFF(DAY, C.DTNEG, GETDATE()) / 7)";
+      const dias = dialeto === "oracle" ? "(TRUNC(SYSDATE) - TRUNC(C.DTNEG))" : "DATEDIFF(DAY, C.DTNEG, GETDATE())";
+      const linhas = await consultar(
+        `SELECT C.DTNEG, ${dias} AS DIAS, ${semana} AS SEM, I.CODLOCALORIG, C.TIPMOV, I.QTDNEG
+         FROM TGFITE I JOIN TGFCAB C ON C.NUNOTA = I.NUNOTA
+         WHERE C.STATUSNOTA = 'L' AND I.ATUALESTOQUE < 0 AND C.TIPMOV IN ('V','Q','F')
+           AND C.DTNEG >= ${diasAtras(dialeto, 56)} AND I.CODPROD = ${cod}
+         ORDER BY DIAS`,
+      );
+      let dentroLocais28 = 0, todosLocais28 = 0, dentroLocais4sem = 0;
+      const porLocal: Record<string, number> = {};
+      for (const l of linhas) {
+        const q = num(l.QTDNEG), d = num(l.DIAS), loc = num(l.CODLOCALORIG), sem = num(l.SEM);
+        const mapeado = tipoDoLocal.has(loc);
+        porLocal[`${loc}${mapeado ? "" : "(fora)"}`] = (porLocal[`${loc}${mapeado ? "" : "(fora)"}`] ?? 0) + q;
+        if (d <= 28) todosLocais28 += q;
+        if (d <= 28 && mapeado) dentroLocais28 += q;
+        if (sem <= 3 && mapeado) dentroLocais4sem += q;
+      }
+      const stored = compras.itens.find((it) => it.codigo === String(cod));
+      return Response.json(
+        {
+          item: cod,
+          consumoNaTela: stored?.consumoDiario,
+          calc: {
+            sistema_4semanas_locaisMapeados_div28: Math.round((dentroLocais4sem / 28) * 1000) / 1000,
+            verif_28dias_locaisMapeados_div28: Math.round((dentroLocais28 / 28) * 1000) / 1000,
+            _28dias_TODOS_locais_div28: Math.round((todosLocais28 / 28) * 1000) / 1000,
+          },
+          totalPorLocal: porLocal,
+          linhas: linhas.slice(0, 40).map((l) => ({ dias: num(l.DIAS), sem: num(l.SEM), local: num(l.CODLOCALORIG), tipmov: txt(l.TIPMOV), qtd: num(l.QTDNEG) })),
+        },
+        { headers: SEM_CACHE },
+      );
+    }
+
     // Amostra: N itens de CADA estoque (os primeiros que a tela listaria).
     const amostra: ItemEstoque[] = [];
     for (const est of ["almoxarifado", "revenda", "materia_prima", "loja"] as TipoEstoque[]) {
