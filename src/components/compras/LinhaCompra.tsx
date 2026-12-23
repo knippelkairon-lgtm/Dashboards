@@ -54,45 +54,45 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
     <li
       id={`alerta-${alerta.id}`}
       title={dica}
-      className="relative flex scroll-mt-24 items-center gap-3 border-b border-borda py-2.5 pr-3 pl-4 last:border-b-0"
+      className="relative flex scroll-mt-24 flex-col gap-1 border-b border-borda py-2.5 pr-3 pl-4 last:border-b-0"
     >
       <span aria-hidden className="absolute top-2.5 bottom-2.5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
       <span className="sr-only">{NOME_URGENCIA[urgencia]}.</span>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h3 className="truncate text-[15px] font-medium" title={item.nome}>{item.nome}</h3>
-        <div className="flex items-baseline justify-between gap-3 text-[13px]">
+      <h3 className="truncate text-[15px] font-medium" title={item.nome}>{item.nome}</h3>
+
+      <div className="flex items-baseline justify-between gap-3 text-[13px]">
+        <span
+          className="num shrink-0 font-medium"
+          style={{ color: urgencia === "monitorar" ? "var(--texto-2)" : corTom(tom) }}
+        >
+          {statusEstoque(alerta)}
+        </span>
+        {alerta.quantidadePedido > 0 ? (
           <span
-            className="num shrink-0 font-medium"
-            style={{ color: urgencia === "monitorar" ? "var(--texto-2)" : corTom(tom) }}
+            className="num truncate text-right text-texto-2"
+            title={ajustado ? `Necessidade: ${quantidade(alerta.quantidadeSugerida, item.unidade)}; o fornecedor tem pedido mínimo` : undefined}
           >
-            {statusEstoque(alerta)}
+            Pedir <span className="text-[15px] font-semibold text-texto">{inteiro(alerta.quantidadePedido)}</span>{" "}
+            {unidade(alerta.quantidadePedido, item.unidade)}
           </span>
-          {alerta.quantidadePedido > 0 ? (
-            <span
-              className="num truncate text-right text-texto-2"
-              title={ajustado ? `Necessidade: ${quantidade(alerta.quantidadeSugerida, item.unidade)}; o fornecedor tem pedido mínimo` : undefined}
-            >
-              Pedir <span className="text-[15px] font-semibold text-texto">{inteiro(alerta.quantidadePedido)}</span>{" "}
-              {unidade(alerta.quantidadePedido, item.unidade)}
-            </span>
-          ) : (
-            <span className="shrink-0 text-texto-2">Ainda não precisa</span>
-          )}
-        </div>
-        <p className="truncate text-[12px] text-texto-2" title={item.fornecedor.nome}>
-          {item.fornecedor.nome}
-          {ajustado && alerta.quantidadePedido > 0 && <span> · precisa {inteiro(alerta.quantidadeSugerida)}</span>}
-        </p>
-        {juntar && <p className="truncate text-[12px] text-texto-2" title={juntar}>{juntar}</p>}
+        ) : (
+          <span className="shrink-0 text-texto-2">Ainda não precisa</span>
+        )}
       </div>
 
-      <BotaoConcluir
-        titulo={item.nome}
-        compacto
-        onConfirmar={onConcluir}
-        exemploTexto={`Ex.: pedido de ${quantidade(alerta.quantidadePedido, item.unidade)} feito na ${item.fornecedor.nome}`}
-      />
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-[12px] text-texto-2" title={juntar ?? item.fornecedor.nome}>
+          {juntar ?? item.fornecedor.nome}
+          {!juntar && ajustado && alerta.quantidadePedido > 0 && <span> · precisa {inteiro(alerta.quantidadeSugerida)}</span>}
+        </p>
+        <BotaoConcluir
+          titulo={item.nome}
+          compacto
+          onConfirmar={onConcluir}
+          exemploTexto={`Ex.: pedido de ${quantidade(alerta.quantidadePedido, item.unidade)} feito na ${item.fornecedor.nome}`}
+        />
+      </div>
     </li>
   );
 }
