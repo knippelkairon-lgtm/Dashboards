@@ -74,7 +74,7 @@ function LinhaVendas({ valores, alerta }: { valores: number[]; alerta: boolean }
 
   return (
     <figure className="m-0">
-      <div className="relative h-16" onMouseLeave={() => setFoco(null)}>
+      <div className="relative h-12" onMouseLeave={() => setFoco(null)}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
           <defs>
             <linearGradient id={idArea} x1="0" y1="0" x2="0" y2="1">
@@ -167,8 +167,8 @@ export function LinhaTrade({
       : cobertura(alerta.coberturaDias);
 
   return (
-    <li className={`relative grid items-start gap-x-10 gap-y-5 border-b border-borda py-6 pr-5 pl-6 last:border-b-0 md:grid-cols-2 ${COLUNAS_TRADE}`}>
-      <span aria-hidden className="absolute top-6 bottom-6 left-0 w-1" style={{ background: corTom(tom) }} />
+    <li className={`relative grid scroll-mt-16 items-start gap-x-10 gap-y-4 border-b border-borda py-4 pr-5 pl-6 last:border-b-0 md:grid-cols-2 ${COLUNAS_TRADE}`}>
+      <span aria-hidden className="absolute top-4 bottom-4 left-0 w-1" style={{ background: corTom(tom) }} />
 
       {/* 1. Produto e dinheiro parado */}
       <div className="flex min-w-0 flex-col gap-1">
@@ -184,7 +184,7 @@ export function LinhaTrade({
             </>
           )}
         </p>
-        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3">
+        <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5">
           <Numero rotulo="Valor parado" valor={moedaCurta(alerta.valorParado)} />
           <Numero rotulo="Cobertura" valor={coberturaTexto} />
           <Numero
