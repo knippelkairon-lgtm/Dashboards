@@ -10,7 +10,7 @@ import { ConcluidosRecentes } from "../ConcluidosRecentes";
 import { Cabecalho, corTom, Tag, Vazio } from "../ui";
 import { useSessao } from "../Sessao";
 import { usePainel } from "../usePainel";
-import { LinhaTrade, NOME_GRAVIDADE, TOM_GRAVIDADE } from "./LinhaTrade";
+import { COLUNAS_TRADE, LinhaTrade, NOME_GRAVIDADE, TOM_GRAVIDADE } from "./LinhaTrade";
 
 /** Cobertura curta: "302 dias" ou "6,6 anos". */
 function coberturaCurta(dias: number | null): string {
@@ -132,9 +132,9 @@ function DetalheCategoria({
           </p>
         )}
       </header>
-      <div className="hidden shrink-0 gap-x-6 border-b border-borda py-2 pr-4 pl-5 text-[12px] text-texto-2 xl:grid xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_auto]">
-        <span>Produto</span>
-        <span>Vendas nas últimas 8 semanas</span>
+      <div className={`hidden shrink-0 gap-x-8 border-b border-borda py-2 pr-4 pl-5 text-[12px] text-texto-2 xl:grid ${COLUNAS_TRADE}`}>
+        <span>Produto e números</span>
+        <span>Vendas por semana</span>
         <span>Sugestão do Agente de IA</span>
         <span className="w-[88px]" />
       </div>

@@ -1,7 +1,7 @@
 "use client";
-import { cobertura, moedaCurta } from "@/lib/formato";
+import { cobertura, inteiro, moeda, moedaCurta, numero, porcentagem } from "@/lib/formato";
+import { REGRAS_PADRAO } from "@/lib/regras";
 import { NOMES_ESTOQUE, type AlertaTrade, type Gravidade } from "@/lib/tipos";
-import { MiniGrafico } from "../MiniGrafico";
 import { BotaoConcluir, Tag, corTom, type Tom } from "../ui";
 
 export const TOM_GRAVIDADE: Record<Gravidade, Tom> = {
@@ -28,7 +28,55 @@ const NOME_RISCO: Record<AlertaTrade["nivelRisco"], string> = {
   alto: "Risco alto",
 };
 
-/** Um produto da categoria em uma linha: quem é, como vende, o que fazer. */
+/** Colunas da linha do produto (o cabeçalho da lista usa as mesmas). */
+export const COLUNAS_TRADE = "xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1.35fr)_auto]";
+
+const soma = (v: number[]) => v.reduce((s, x) => s + x, 0);
+
+/** Até quanto dá para descontar sem furar a margem mínima nem o desconto máximo. */
+function limiteDesconto(a: AlertaTrade) {
+  const { custoUnitario: custo, precoVenda: preco } = a.produto;
+  const precoMinimoMargem = custo / (1 - REGRAS_PADRAO.margemMinima);
+  const pelaMargem = preco > 0 ? 1 - precoMinimoMargem / preco : 0;
+  const desconto = Math.max(0, Math.min(REGRAS_PADRAO.descontoMaximo, pelaMargem));
+  return { desconto, precoMinimo: preco * (1 - desconto), travadoPelaMargem: pelaMargem < REGRAS_PADRAO.descontoMaximo };
+}
+
+/** Vendas das últimas 8 semanas em barras, com o número de cada semana. */
+function BarrasVendas({ valores }: { valores: number[] }) {
+  const maior = Math.max(1, ...valores);
+  return (
+    <div className="flex h-[74px] items-end gap-1" role="img" aria-label={`Vendas por semana: ${valores.join(", ")}`}>
+      {valores.map((v, i) => {
+        const recente = i >= valores.length - 4;
+        const ultima = i === valores.length - 1;
+        return (
+          <div key={i} className="flex flex-1 flex-col items-center justify-end gap-0.5">
+            <span className={`num text-[11px] ${ultima ? "text-texto" : "text-texto-2"}`}>{inteiro(v)}</span>
+            <span
+              className="block w-full max-w-6"
+              style={{
+                height: `${Math.max(2, (v / maior) * 48)}px`,
+                background: ultima ? "var(--critico)" : recente ? "var(--texto-2)" : "var(--borda-forte)",
+              }}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Numero({ rotulo, valor, tom }: { rotulo: string; valor: string; tom?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[12px] text-texto-2">{rotulo}</dt>
+      <dd className={`num truncate text-sm font-medium ${tom ?? ""}`}>{valor}</dd>
+    </div>
+  );
+}
+
+/** Um produto da categoria: números do problema, vendas semana a semana e o que fazer. */
 export function LinhaTrade({
   alerta,
   onConcluir,
@@ -41,36 +89,82 @@ export function LinhaTrade({
 }) {
   const p = alerta.produto;
   const tom = TOM_GRAVIDADE[alerta.gravidade];
+  const v = p.vendasSemanais;
+  const antes = soma(v.slice(0, 4));
+  const agora = soma(v.slice(-4));
+  const variacao = antes > 0 ? agora / antes - 1 : null;
+  const limite = limiteDesconto(alerta);
+  const margemBaixa = alerta.margemAtual < REGRAS_PADRAO.margemMinima;
 
   return (
-    <li className="relative grid gap-x-6 gap-y-3 border-b border-borda py-4 pr-4 pl-5 last:border-b-0 md:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_auto] xl:items-start">
-      <span aria-hidden className="absolute top-4 bottom-4 left-0 w-[3px]" style={{ background: corTom(tom) }} />
+    <li className={`relative grid gap-x-8 gap-y-4 border-b border-borda py-5 pr-4 pl-5 last:border-b-0 md:grid-cols-2 xl:items-start ${COLUNAS_TRADE}`}>
+      <span aria-hidden className="absolute top-5 bottom-5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
+      {/* Produto e números do problema */}
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <h3 className="text-base font-medium leading-snug">{p.nome}</h3>
           {alerta.gravidade !== gravidadeGrupo && <Tag tom={tom}>{NOME_GRAVIDADE[alerta.gravidade]}</Tag>}
         </div>
-        <p className="num mt-0.5 text-[13px] text-texto-2">
-          {NOMES_ESTOQUE[p.estoque]}, {p.quantidade} un, {moedaCurta(alerta.valorParado)} parados
-        </p>
         <p className="num text-[13px] text-texto-2">
-          Cobertura {cobertura(alerta.coberturaDias)}, custo{" "}
-          <span className="text-serio">{moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}</span>
+          {NOMES_ESTOQUE[p.estoque]}, custo {moeda(p.custoUnitario)}, preço {moeda(p.precoVenda)}
         </p>
+        <dl className="mt-2.5 grid grid-cols-3 gap-x-4 gap-y-2">
+          <Numero rotulo="Em estoque" valor={`${inteiro(p.quantidade)} un`} />
+          <Numero rotulo="Valor parado" valor={moedaCurta(alerta.valorParado)} />
+          <Numero rotulo="Vale na venda" valor={moedaCurta(p.quantidade * p.precoVenda)} />
+          <Numero
+            rotulo="Cobertura"
+            valor={
+              alerta.coberturaDias !== null && alerta.coberturaDias >= 365
+                ? `${(alerta.coberturaDias / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos`
+                : cobertura(alerta.coberturaDias)
+            }
+          />
+          <Numero
+            rotulo={alerta.custoFinanceiro === null ? "Custo / 30 dias" : "Custo financeiro"}
+            valor={moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}
+            tom="text-serio"
+          />
+          <Numero rotulo="Margem atual" valor={porcentagem(alerta.margemAtual)} tom={margemBaixa ? "text-critico" : undefined} />
+        </dl>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-1">
-        <MiniGrafico valores={p.vendasSemanais} largura={150} altura={34} />
-        <p className="text-sm font-medium" style={{ color: corTom("critico") }}>
+      {/* Vendas semana a semana */}
+      <div className="min-w-0">
+        <BarrasVendas valores={v} />
+        <div className="mt-1 flex justify-between text-[11px] text-texto-2">
+          <span>8 semanas atrás</span>
+          <span>esta semana</span>
+        </div>
+        <p className="mt-2 text-sm font-medium" style={{ color: corTom("critico") }}>
           {alerta.problema}
         </p>
+        <p className="num text-[13px] text-texto-2">
+          Últimas 4 semanas: {inteiro(agora)} un{variacao !== null && `, antes ${inteiro(antes)} un (${variacao > 0 ? "+" : ""}${porcentagem(variacao)})`}
+        </p>
+        <p className="num text-[13px] text-texto-2">
+          {alerta.vendaDiaria > 0 ? `Vende ${numero(alerta.vendaDiaria)} por dia` : "Sem venda nas últimas 4 semanas"}
+          {p.diasSemVenda > 0 && `, ${p.diasSemVenda} dias sem vender`}
+        </p>
       </div>
 
+      {/* O que fazer */}
       <div className="min-w-0 md:col-span-2 xl:col-span-1">
         <p className="text-[15px] leading-snug">{alerta.acao}</p>
-        <p className="mt-1 line-clamp-2 text-[13px] text-texto-2" title={alerta.risco}>
+        <p className="mt-1.5 text-[13px] text-texto-2">
           <Tag tom={TOM_RISCO[alerta.nivelRisco]}>{NOME_RISCO[alerta.nivelRisco]}</Tag> {alerta.risco}
+        </p>
+        <p className="num mt-2 border-t border-borda pt-2 text-[13px] text-texto-2">
+          {limite.desconto > 0 ? (
+            <>
+              Desconto possível: até <span className="text-texto">{porcentagem(limite.desconto)}</span> (preço mínimo{" "}
+              <span className="text-texto">{moeda(limite.precoMinimo)}</span>
+              {limite.travadoPelaMargem ? ", limitado pela margem mínima" : ""})
+            </>
+          ) : (
+            <span className="text-critico">Sem espaço para desconto: a margem já está no mínimo</span>
+          )}
         </p>
       </div>
 
