@@ -76,8 +76,13 @@ function ListaCategorias({
                 }`}
               >
                 {ativo && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-dourado" />}
-                <span className="flex min-w-0 items-center gap-2">
-                  <span aria-hidden className="h-2 w-2 shrink-0" style={{ background: corTom(tom) }} />
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    title={NOME_GRAVIDADE[g.gravidade]}
+                    className="size-[7px] shrink-0 rounded-full"
+                    style={{ background: corTom(tom), boxShadow: `0 0 0 3px color-mix(in srgb, ${corTom(tom)} 18%, transparent)` }}
+                  />
+                  <span className="sr-only">{NOME_GRAVIDADE[g.gravidade]}:</span>
                   <span className={`truncate text-lg font-medium ${ativo ? "text-texto" : "text-texto-2"}`}>{g.grupo}</span>
                 </span>
                 <span className="num text-base font-medium text-serio">{moedaCurta(custo)}</span>
