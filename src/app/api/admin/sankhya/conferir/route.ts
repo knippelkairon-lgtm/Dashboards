@@ -36,6 +36,27 @@ export async function GET(req: Request) {
     const locaisTodos = mapa.map((m) => Math.trunc(m.codlocal)).join(", ");
 
     // DEBUG: despeja as linhas cruas da query de venda IGUAL à leitura (locais = todos mapeados).
+    // Conta linhas retornadas vs total real da query de venda (detecta corte do DbExplorer).
+    if (new URL(req.url).searchParams.get("contavenda")) {
+      const diasAtras365 = dialeto === "oracle" ? "(TRUNC(SYSDATE) - 365)" : "DATEADD(DAY,-365,CAST(GETDATE() AS DATE))";
+      const base = (extra: string) => `SELECT I.CODPROD, I.CODLOCALORIG AS CODLOCAL
+         FROM TGFITE I JOIN TGFCAB C ON C.NUNOTA = I.NUNOTA
+         WHERE C.STATUSNOTA = 'L' AND C.TIPMOV = 'V' AND C.DTNEG >= ${diasAtras365} AND I.CODLOCALORIG IN (${locaisTodos}) ${extra}
+         GROUP BY I.CODPROD, I.CODLOCALORIG`;
+      const parte0 = await consultar(base(dialeto === "oracle" ? "AND MOD(I.CODPROD, 4) = 0" : "AND (I.CODPROD % 4) = 0"));
+      const total0 = await consultar(`SELECT COUNT(*) AS N FROM (${base(dialeto === "oracle" ? "AND MOD(I.CODPROD, 4) = 0" : "AND (I.CODPROD % 4) = 0")})${dialeto === "oracle" ? "" : " T"}`);
+      const totalGeral = await consultar(`SELECT COUNT(*) AS N FROM (${base("")})${dialeto === "oracle" ? "" : " T"}`);
+      return Response.json(
+        {
+          parte0_linhasRetornadas: parte0.length,
+          parte0_totalReal: num(total0[0]?.N),
+          query_inteira_totalReal: num(totalGeral[0]?.N),
+          cortou_parte0: parte0.length < num(total0[0]?.N),
+        },
+        { headers: SEM_CACHE },
+      );
+    }
+
     const dump = (new URL(req.url).searchParams.get("dumpvenda") || "").split(",").map((x) => Math.trunc(Number(x))).filter(Boolean).slice(0, 15);
     if (dump.length) {
       const diasAtras365 = dialeto === "oracle" ? "(TRUNC(SYSDATE) - 365)" : "DATEADD(DAY,-365,CAST(GETDATE() AS DATE))";
