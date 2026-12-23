@@ -37,8 +37,14 @@ function ListaCategorias({
   const filtrados = termo ? grupos.filter((g) => g.grupo.toLowerCase().includes(termo)) : grupos;
   const ativoRef = useRef<HTMLButtonElement>(null);
 
+  // Mantém a categoria escolhida visível rolando só a lista (a página não se mexe).
   useEffect(() => {
-    ativoRef.current?.scrollIntoView({ block: "nearest" });
+    const el = ativoRef.current;
+    const lista = el?.closest("ul");
+    if (!el || !lista) return;
+    const topo = el.offsetTop - lista.offsetTop;
+    if (topo < lista.scrollTop) lista.scrollTop = topo;
+    else if (topo + el.offsetHeight > lista.scrollTop + lista.clientHeight) lista.scrollTop = topo + el.offsetHeight - lista.clientHeight;
   }, [atual]);
 
   return (
