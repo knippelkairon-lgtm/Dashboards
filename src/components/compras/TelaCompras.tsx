@@ -12,6 +12,9 @@ import { usePainel } from "../usePainel";
 import { ehCritico, LinhaCompra, TOM_URGENCIA } from "./LinhaCompra";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
 
+/** Quantos itens mostrar por estoque: só os mais urgentes, para a tela ficar legível. */
+const MAXIMO_POR_ESTOQUE = 5;
+
 /** Um quadro por estoque, com as próprias urgências (do mais urgente para o menos urgente). */
 function QuadroEstoque({
   estoque,
@@ -64,10 +67,15 @@ function QuadroEstoque({
       {alertas.length > 0 ? (
         <>
           <ul className="min-h-0 flex-1 overflow-y-auto">
-            {alertas.map((a) => (
+            {alertas.slice(0, MAXIMO_POR_ESTOQUE).map((a) => (
               <LinhaCompra key={a.id} alerta={a} onConcluir={(t) => onConcluir(a, t)} />
             ))}
           </ul>
+          {alertas.length > MAXIMO_POR_ESTOQUE && (
+            <p className="num shrink-0 border-t border-borda px-4 py-2 text-[12px] text-texto-2">
+              Mostrando os {MAXIMO_POR_ESTOQUE} mais urgentes de {inteiro(alertas.length)}.
+            </p>
+          )}
         </>
       ) : (
         <p className="flex flex-1 items-center justify-center px-4 py-8 text-sm text-texto-2">Nada para comprar agora.</p>
