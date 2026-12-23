@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { hora } from "@/lib/formato";
+import { dataCurta, hora } from "@/lib/formato";
+
+/** Depois de quantas horas sem ler o Sankhya os dados são marcados como desatualizados (lê às 7h e às 13h). */
+const HORAS_DESATUALIZADO = 20;
 
 export type Tom = "critico" | "serio" | "aviso" | "ok" | "neutro";
 
@@ -89,7 +92,17 @@ export function Cabecalho({
             Dados de exemplo
           </span>
         )}
-        {atualizadoEm && <span className={grande ? "text-base" : ""}>Atualizado às {hora(atualizadoEm)}</span>}
+        {fonte === "sankhya" && atualizadoEm && Date.now() - new Date(atualizadoEm).getTime() > HORAS_DESATUALIZADO * 3_600_000 && (
+          <span className="font-medium text-critico" title="A última leitura do Sankhya é antiga. Confira a sincronização em Configurações.">
+            Dados desatualizados
+          </span>
+        )}
+        {atualizadoEm && (
+          <span className={grande ? "text-base" : ""}>
+            {fonte === "sankhya" ? "Sankhya lido" : "Atualizado"} {dataCurta(atualizadoEm) === dataCurta(new Date()) ? "às" : `em ${dataCurta(atualizadoEm)} às`}{" "}
+            {hora(atualizadoEm)}
+          </span>
+        )}
         {onAtualizar && (
           <button
             onClick={onAtualizar}
