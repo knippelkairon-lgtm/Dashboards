@@ -183,9 +183,69 @@ function Cofre() {
           </ul>
         </details>
       )}
+      <TesteSankhya chamar={chamar} />
       <AgenteIA chamar={chamar} />
       <GestaoUsuarios chamar={chamarUsuarios} />
     </div>
+  );
+}
+
+type LinhaSankhya = Record<string, string | number | null>;
+
+/** Testa o login no Sankhya e mostra empresas e locais de estoque (para mapear os 4 estoques). */
+function TesteSankhya({
+  chamar,
+}: {
+  chamar: (metodo: "POST", corpo?: object, url?: string) => Promise<{ ok: boolean; erro?: string; mensagem?: string; empresas?: LinhaSankhya[]; locais?: LinhaSankhya[] }>;
+}) {
+  const [rodando, setRodando] = useState(false);
+  const [r, setR] = useState<{ ok: boolean; texto: string; empresas?: LinhaSankhya[]; locais?: LinhaSankhya[] } | null>(null);
+  return (
+    <section className="flex flex-col gap-2 border-t border-borda pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-medium">Conexão com o Sankhya</p>
+          <p className="text-sm text-texto-2">Testa as chaves e lista as empresas e os locais de estoque. Só leitura.</p>
+        </div>
+        <button
+          disabled={rodando}
+          onClick={async () => {
+            setRodando(true);
+            setR(null);
+            const x = await chamar("POST", undefined, "/api/admin/sankhya");
+            setR({ ok: x.ok, texto: x.ok ? (x.mensagem ?? "Conectado.") : (x.erro ?? "Falhou"), empresas: x.empresas, locais: x.locais });
+            setRodando(false);
+          }}
+          className="min-h-10 rounded border border-borda-forte px-4 py-2 text-sm hover:bg-superficie-2 disabled:opacity-50"
+        >
+          {rodando ? "Testando…" : "Testar conexão"}
+        </button>
+      </div>
+      {r && <Aviso tom={r.ok ? "ok" : "critico"}>{r.texto}</Aviso>}
+      {r?.ok &&
+        ([
+          ["Empresas", r.empresas],
+          ["Locais de estoque", r.locais],
+        ] as const).map(([titulo, linhas]) =>
+          linhas && linhas.length > 0 ? (
+            <details key={titulo} open className="text-sm">
+              <summary className="cursor-pointer py-1 text-texto-2">{titulo} ({linhas.length})</summary>
+              <div className="max-h-72 overflow-auto border border-borda">
+                <table className="w-full text-left">
+                  <thead className="sticky top-0 bg-superficie text-texto-2">
+                    <tr>{Object.keys(linhas[0]).map((c) => <th key={c} className="px-2 py-1.5 font-normal">{c}</th>)}</tr>
+                  </thead>
+                  <tbody className="divide-y divide-borda">
+                    {linhas.map((l, i) => (
+                      <tr key={i}>{Object.values(l).map((v, j) => <td key={j} className="num px-2 py-1">{v ?? ""}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          ) : null,
+        )}
+    </section>
   );
 }
 
