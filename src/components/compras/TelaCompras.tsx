@@ -6,7 +6,7 @@ import { concluirAlerta, idsOcultos, historicoCompleto, marcarVistos, useRegistr
 import { ROTULO_URGENCIA } from "@/lib/regras";
 import { doMesAtual, estoqueDoRegistro, mediaHoras } from "@/lib/sla";
 import { ESTOQUES_COMPRAS, NOMES_ESTOQUE, type AlertaCompra, type RegistroAcao, type TipoEstoque } from "@/lib/tipos";
-import { Cabecalho, Tag, Vazio, corTom } from "../ui";
+import { Cabecalho, Vazio, corTom } from "../ui";
 import { useSessao } from "../Sessao";
 import { usePainel } from "../usePainel";
 import { ehCritico, LinhaCompra, TOM_URGENCIA } from "./LinhaCompra";
@@ -31,24 +31,34 @@ function QuadroEstoque({
     [registros, estoque],
   );
   const pior = alertas[0]?.urgencia;
-  const temCritico = alertas.some(ehCritico);
 
   return (
     <section
       aria-label={`Estoque de ${NOMES_ESTOQUE[estoque]}`}
-      className={`flex min-h-0 flex-col border ${temCritico ? "border-critico/50 bg-critico/[0.04]" : "border-borda bg-superficie/30"}`}
+      className="flex min-h-0 flex-col border border-borda bg-superficie/30"
     >
       <span aria-hidden className="h-[2px]" style={{ background: pior ? corTom(TOM_URGENCIA[pior]) : "var(--borda)" }} />
-      <header className="flex flex-col gap-1 border-b border-borda px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <header className="border-b border-borda px-4 py-3">
+        <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-xl font-medium">{NOMES_ESTOQUE[estoque]}</h2>
-          {urgentes > 0 && <Tag tom="critico">{urgentes} urgente{urgentes > 1 ? "s" : ""}</Tag>}
-          {atencao > 0 && <Tag tom="serio">{atencao} atenção</Tag>}
-          {alertas.length === 0 && <Tag tom="ok">Tudo em dia</Tag>}
+          <p className="num text-[13px] text-texto-2">
+            {alertas.length === 0 ? (
+              "Tudo em dia"
+            ) : (
+              <>
+                {urgentes > 0 && <span className="text-critico">{urgentes} urgente{urgentes > 1 ? "s" : ""}</span>}
+                {urgentes > 0 && atencao > 0 && ", "}
+                {atencao > 0 && <span className="text-serio">{atencao} atenção</span>}
+                {urgentes === 0 && atencao === 0 && `${alertas.length} para acompanhar`}
+              </>
+            )}
+          </p>
         </div>
-        <p className="num text-[12px] text-texto-2" title="Tempo médio entre o alerta aparecer e alguém concluir, neste mês">
-          No mês: {duracao(mediaHoras(doMes))} de resposta, {inteiro(doMes.length)} {doMes.length === 1 ? "concluído" : "concluídos"}
-        </p>
+        {doMes.length > 0 && (
+          <p className="num mt-0.5 text-[12px] text-texto-2" title="Tempo médio entre o alerta aparecer e alguém concluir, neste mês">
+            No mês: {duracao(mediaHoras(doMes))} de resposta, {inteiro(doMes.length)} {doMes.length === 1 ? "concluído" : "concluídos"}
+          </p>
+        )}
       </header>
 
       {alertas.length > 0 ? (
@@ -66,41 +76,14 @@ function QuadroEstoque({
   );
 }
 
-/** Faixa vermelha com os itens que já passaram do dia de comprar. Clicar no nome leva até o item. */
-function FaixaAlarme({ criticos, ligado, onCiente }: { criticos: AlertaCompra[]; ligado: boolean; onCiente: () => void }) {
-  const irPara = (id: string) => {
-    const el = document.getElementById(`alerta-${id}`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.remove("alarme-destaque");
-    void el.offsetWidth; // reinicia a animação
-    el.classList.add("alarme-destaque");
-  };
-  const n = criticos.length;
-  return (
-    <div role="alert" className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 border border-critico/60 bg-critico/10 px-4 py-2.5">
-      <span className="flex items-center gap-2.5 text-[15px] font-medium text-critico">
-        <span aria-hidden className={`h-2.5 w-2.5 rounded-full bg-critico ${ligado ? "alarme-ponto" : ""}`} />
-        {n === 1 ? "1 item já passou do dia de comprar" : `${n} itens já passaram do dia de comprar`}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-sm">
-        {criticos.slice(0, 4).map((a) => (
-          <button key={a.id} onClick={() => irPara(a.id)} className="text-left text-texto underline decoration-critico/50 underline-offset-4 hover:decoration-critico">
-            {a.item.nome}
-            <span className="text-texto-2">
-              {" "}({a.diasAteComprar < 0 ? `${Math.abs(a.diasAteComprar)} dias de atraso` : "comprar hoje"}, {NOMES_ESTOQUE[a.item.estoque]})
-            </span>
-          </button>
-        ))}
-        {n > 4 && <span className="text-texto-2">e mais {n - 4}</span>}
-      </span>
-      {ligado && (
-        <button onClick={onCiente} className="min-h-9 rounded border border-critico/60 px-3 text-sm text-critico hover:bg-critico/10">
-          Ciente
-        </button>
-      )}
-    </div>
-  );
+/** Leva até o item na tela e faz ele piscar de leve. */
+function irPara(id: string) {
+  const el = document.getElementById(`alerta-${id}`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("alarme-destaque");
+  void el.offsetWidth; // reinicia a animação
+  el.classList.add("alarme-destaque");
 }
 
 export function TelaCompras() {
@@ -162,29 +145,43 @@ export function TelaCompras() {
         onAtualizar={atualizar}
         direita={
           dados ? (
-            <span className={`num text-sm ${urgentes ? "text-critico" : "text-texto-2"}`}>
-              {urgentes ? `${urgentes} para comprar hoje` : "Nada urgente hoje"} · {ativos.length} em alerta nos 4 estoques
+            <span className="num flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-texto-2">
+              {criticos.length > 0 ? (
+                <button
+                  onClick={() => irPara(criticos[0].id)}
+                  title={criticos.map((a) => `${a.item.nome} (${NOMES_ESTOQUE[a.item.estoque]})`).join("\n")}
+                  className="flex items-center gap-2 font-medium text-critico hover:underline"
+                >
+                  <span aria-hidden className={`h-2 w-2 rounded-full bg-critico ${alarmeLigado ? "alarme-ponto" : ""}`} />
+                  {criticos.length} {criticos.length === 1 ? "item atrasado" : "itens atrasados"}
+                </button>
+              ) : (
+                <span className={urgentes ? "text-critico" : ""}>{urgentes ? `${urgentes} para comprar hoje` : "Nada urgente hoje"}</span>
+              )}
+              <span>{ativos.length} em alerta</span>
+              {alarmeLigado && (
+                <button
+                  onClick={() => {
+                    sessionStorage.setItem("compras-ciente", chaveCriticos);
+                    setCiente(chaveCriticos);
+                  }}
+                  title="Apaga a borda vermelha até aparecer outro item atrasado"
+                  className="min-h-9 rounded border border-borda-forte px-3 text-texto hover:bg-superficie-2"
+                >
+                  Ciente
+                </button>
+              )}
             </span>
           ) : undefined
         }
       />
 
       {alarmeLigado && <div aria-hidden className="alarme-borda" />}
-      {criticos.length > 0 && (
-        <FaixaAlarme
-          criticos={criticos}
-          ligado={alarmeLigado}
-          onCiente={() => {
-            sessionStorage.setItem("compras-ciente", chaveCriticos);
-            setCiente(chaveCriticos);
-          }}
-        />
-      )}
 
       {erro && <Vazio>Não foi possível carregar os dados ({erro}).</Vazio>}
 
       {dados ? (
-        <div className={`grid gap-3 md:grid-cols-2 lg:min-h-[480px] lg:grid-cols-4 2xl:gap-4 ${criticos.length ? "lg:h-[calc(100dvh-245px)]" : "lg:h-[calc(100dvh-190px)]"}`}>
+        <div className={`grid gap-3 md:grid-cols-2 lg:min-h-[480px] lg:grid-cols-4 2xl:gap-4 lg:h-[calc(100dvh-190px)]`}>
           {ESTOQUES_COMPRAS.map((e) => (
             <QuadroEstoque key={e} estoque={e} alertas={porEstoque.get(e) ?? []} registros={registros} onConcluir={concluir} />
           ))}
