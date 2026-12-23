@@ -33,6 +33,26 @@ export async function GET(req: Request) {
     const tipoDoLocal = new Map(mapa.map((m) => [m.codlocal, m.estoque]));
     const locaisTrade = mapa.filter((m) => m.estoque === "revenda" || m.estoque === "loja").map((m) => Math.trunc(m.codlocal));
     const locaisTradeSql = locaisTrade.join(", ");
+    const locaisTodos = mapa.map((m) => Math.trunc(m.codlocal)).join(", ");
+
+    // DEBUG: despeja as linhas cruas da query de venda IGUAL à leitura (locais = todos mapeados).
+    const dump = (new URL(req.url).searchParams.get("dumpvenda") || "").split(",").map((x) => Math.trunc(Number(x))).filter(Boolean).slice(0, 15);
+    if (dump.length) {
+      const linhas = await consultar(
+        `SELECT I.CODPROD, I.CODLOCALORIG AS CODLOCAL, ${diasDesde(dialeto, "MAX(C.DTNEG)")} AS DIAS
+         FROM TGFITE I JOIN TGFCAB C ON C.NUNOTA = I.NUNOTA
+         WHERE C.STATUSNOTA = 'L' AND C.TIPMOV = 'V' AND C.DTNEG >= ${dialeto === "oracle" ? "(TRUNC(SYSDATE) - 365)" : "DATEADD(DAY,-365,CAST(GETDATE() AS DATE))"}
+           AND I.CODLOCALORIG IN (${locaisTodos}) AND I.CODPROD IN (${dump.join(", ")})
+         GROUP BY I.CODPROD, I.CODLOCALORIG`,
+      );
+      return Response.json(
+        {
+          locaisMapeados: [...tipoDoLocal.entries()].map(([c, t]) => `${c}=${t}`),
+          linhas: linhas.map((l) => ({ cod: txt(l.CODPROD), local: num(l.CODLOCAL), localMapeado: tipoDoLocal.get(num(l.CODLOCAL)) ?? "FORA", dias: num(l.DIAS) })),
+        },
+        { headers: SEM_CACHE },
+      );
+    }
 
     // Se vierem códigos específicos (?codigos=1,2,3), confere só esses; senão, o grupo inteiro.
     const codParam = (new URL(req.url).searchParams.get("codigos") || "").split(",").map((x) => Math.trunc(Number(x))).filter(Number.isFinite).filter(Boolean).slice(0, 30);
