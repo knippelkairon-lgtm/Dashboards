@@ -113,7 +113,7 @@ export function LinhaTrade({
       : cobertura(alerta.coberturaDias);
 
   return (
-    <li className={`relative grid gap-x-10 gap-y-5 border-b border-borda py-6 pr-5 pl-6 last:border-b-0 md:grid-cols-2 ${COLUNAS_TRADE}`}>
+    <li className={`relative grid items-start gap-x-10 gap-y-5 border-b border-borda py-6 pr-5 pl-6 last:border-b-0 md:grid-cols-2 ${COLUNAS_TRADE}`}>
       <span aria-hidden className="absolute top-6 bottom-6 left-0 w-1" style={{ background: corTom(tom) }} />
 
       {/* 1. Produto e dinheiro parado */}
@@ -182,7 +182,6 @@ export function LinhaTrade({
         <BotaoConcluir
           titulo={p.nome}
           compacto
-          primario={alerta.gravidade === "critico"}
           onConfirmar={onConcluir}
           exemploTexto="Ex.: promoção lançada na loja"
         />
