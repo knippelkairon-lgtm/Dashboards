@@ -49,11 +49,11 @@ export function LinhaTrade({
     : `${NOMES_ESTOQUE[p.estoque]} · ${p.quantidade} un · ${moedaCurta(alerta.valorParado)} parados · cobertura ${cobertura(alerta.coberturaDias)}`;
 
   return (
-    <li className="relative flex flex-col gap-1 border-b border-borda py-3 pr-3 pl-4 last:border-b-0">
-      <span aria-hidden className="absolute top-3 bottom-3 left-0 w-[3px]" style={{ background: corTom(tom) }} />
+    <li className="relative flex flex-col gap-1.5 border border-borda bg-fundo/60 py-4 pr-4 pl-5">
+      <span aria-hidden className="absolute top-4 bottom-4 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <h3 className="min-w-0 text-[15px] font-medium leading-snug">{p.nome}</h3>
+        <h3 className="min-w-0 text-lg font-medium leading-snug">{p.nome}</h3>
         {alerta.gravidade !== gravidadeGrupo && <Tag tom={tom}>{NOME_GRAVIDADE[alerta.gravidade]}</Tag>}
       </div>
       <p className="num text-[13px] text-texto-2">
@@ -65,21 +65,21 @@ export function LinhaTrade({
         )}
       </p>
       <div className="flex items-end gap-3">
-        <MiniGrafico valores={p.vendasSemanais} largura={110} altura={30} />
-        <p className="pb-0.5 text-[13px] font-medium" style={{ color: corTom("critico") }}>
+        <MiniGrafico valores={p.vendasSemanais} largura={140} altura={38} />
+        <p className="pb-0.5 text-sm font-medium" style={{ color: corTom("critico") }}>
           {alerta.problema}
         </p>
       </div>
 
-      <div className="mt-1.5">
-        <p className="text-[12px] text-texto-2">Sugestão do Agente de IA</p>
-        <p className="text-[15px] leading-snug">{alerta.acao}</p>
-        <p className="mt-1 line-clamp-2 text-[13px] text-texto-2" title={alerta.risco}>
+      <div className="mt-1 flex-1 border-t border-borda pt-2">
+        <p className="text-[13px] text-texto-2">Sugestão do Agente de IA</p>
+        <p className="text-base leading-snug">{alerta.acao}</p>
+        <p className="mt-1.5 text-[13px] text-texto-2">
           <Tag tom={TOM_RISCO[alerta.nivelRisco]}>{NOME_RISCO[alerta.nivelRisco]}</Tag> {alerta.risco}
         </p>
       </div>
 
-      <div className="mt-1.5 flex justify-end">
+      <div className="mt-1 flex justify-end">
         <BotaoConcluir
           titulo={p.nome}
           compacto
