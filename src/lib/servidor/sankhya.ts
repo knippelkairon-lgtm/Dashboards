@@ -15,11 +15,21 @@ export class ErroSankhya extends Error {
   }
 }
 
+/** O Sankhya às vezes responde em Latin-1: lê como UTF-8 e, se não for válido, como Latin-1. */
+async function lerTexto(r: Response): Promise<string> {
+  const bytes = await r.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("latin1").decode(bytes);
+  }
+}
+
 let tokenEmCache: { valor: string; ate: number } | null = null;
 
 /** Resumo seguro de uma resposta de erro (sem ecoar nada que pareça chave). */
 async function resumoErro(r: Response): Promise<string> {
-  const texto = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+  const texto = (await lerTexto(r).catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
   return `HTTP ${r.status}${texto ? `: ${texto}` : ""}`;
 }
 
@@ -70,7 +80,7 @@ export async function consultar(sql: string): Promise<Linha[]> {
   if (r.status === 401) tokenEmCache = null;
   if (!r.ok) throw new ErroSankhya("consulta", `A consulta falhou. ${await resumoErro(r)}`);
 
-  const json = (await r.json().catch(() => null)) as {
+  const json = (await lerTexto(r).then((t) => JSON.parse(t)).catch(() => null)) as {
     status?: string;
     statusMessage?: string;
     responseBody?: { fieldsMetadata?: { name: string }[]; rows?: (string | number | null)[][] };
