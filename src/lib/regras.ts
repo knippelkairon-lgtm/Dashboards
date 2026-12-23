@@ -135,7 +135,12 @@ export function gerarAlertasCompras(
       pedidoMinimo: pm,
     });
   }
-  return alertas.sort((a, b) => a.diasAteComprar - b.diasAteComprar);
+  // Mais urgente primeiro; dentro da mesma urgência, maior giro no topo
+  // (o que realmente para a operação vem antes do estoque parado de baixo giro).
+  const rank: Record<Urgencia, number> = { urgente: 0, atencao: 1, monitorar: 2 };
+  return alertas.sort(
+    (a, b) => rank[a.urgencia] - rank[b.urgencia] || b.item.consumoDiario - a.item.consumoDiario,
+  );
 }
 
 export const ROTULO_URGENCIA: Record<Urgencia, string> = {
