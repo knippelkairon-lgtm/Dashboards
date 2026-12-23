@@ -209,7 +209,10 @@ export function BotaoConcluir({
   grande,
   estilo,
   primario,
+  compacto,
 }: {
+  /** Menor no computador (listas densas); no celular mantém o toque de 44px. */
+  compacto?: boolean;
   onConfirmar: (oQueFoiFeito: string) => void;
   exemploTexto: string;
   titulo?: string;
@@ -231,7 +234,7 @@ export function BotaoConcluir({
         ref={botao}
         onClick={() => setAberto(true)}
         style={estilo}
-        className={`min-h-11 shrink-0 rounded font-medium transition-colors ${
+        className={`min-h-11 shrink-0 rounded font-medium transition-colors ${compacto ? "sm:min-h-9 sm:py-1.5" : ""} ${
           primario ? "bg-texto text-fundo hover:bg-white" : "border border-borda-forte text-texto hover:bg-superficie-2"
         } ${estilo ? "px-[1.2em] py-[0.6em]" : grande ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"}`}
       >

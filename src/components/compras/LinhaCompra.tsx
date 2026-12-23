@@ -22,7 +22,7 @@ function prazoCompra(dias: number): string {
 }
 
 /** Colunas da lista dentro de cada quadro (cabeçalho e linhas usam as mesmas). */
-export const COLUNAS_COMPRA = "sm:grid-cols-[minmax(0,1fr)_76px_104px_88px_auto]";
+export const COLUNAS_COMPRA = "sm:grid-cols-[minmax(0,1fr)_72px_124px_88px_auto]";
 
 /** Resumo do pedido mínimo em uma linha. */
 function resumoMinimo(alerta: AlertaCompra): string | null {
@@ -51,7 +51,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
   ].join(" · ");
 
   return (
-    <li className={`relative grid grid-cols-2 items-center gap-x-3 gap-y-2 border-b sm:gap-y-0 border-borda py-2.5 pr-3 pl-4 last:border-b-0 ${COLUNAS_COMPRA}`}>
+    <li className={`relative grid grid-cols-2 items-center gap-x-3 gap-y-2 border-b sm:gap-y-0 border-borda py-2 pr-3 pl-4 last:border-b-0 ${COLUNAS_COMPRA}`}>
       <span aria-hidden className="absolute top-2.5 bottom-2.5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
       <div className="col-span-2 min-w-0 sm:col-span-1">
@@ -70,7 +70,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
       </div>
 
       <p className="num text-sm font-medium"><span className="text-texto-2 font-normal sm:hidden">Acaba em </span>{alerta.diasAteAcabar} dias</p>
-      <p className="text-sm font-medium leading-tight" style={{ color: corTom(tom) }}>
+      <p className="whitespace-nowrap text-sm font-medium leading-tight" style={{ color: corTom(tom) }}>
         {prazoCompra(alerta.diasAteComprar)}
       </p>
       <div className="sm:text-right" title={ajustado ? `Necessidade: ${quantidade(alerta.quantidadeSugerida, item.unidade)}` : undefined}>
@@ -88,6 +88,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
         <BotaoConcluir
           titulo={item.nome}
           primario={urgencia === "urgente"}
+          compacto
           onConfirmar={onConcluir}
           exemploTexto={`Ex.: pedido de ${quantidade(alerta.quantidadePedido, item.unidade)} feito na ${item.fornecedor.nome}`}
         />

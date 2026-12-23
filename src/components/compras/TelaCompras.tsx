@@ -57,7 +57,7 @@ function QuadroEstoque({
             <span>Acaba em</span>
             <span>Prazo</span>
             <span className="text-right">Pedir</span>
-            <span className="w-[92px]" />
+            <span className="w-[88px]" />
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {alertas.map((a) => (
