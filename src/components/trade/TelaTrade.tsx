@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PainelTrade } from "@/lib/dados";
 import { cobertura, inteiro, moeda, moedaCurta } from "@/lib/formato";
 import { concluirAlerta, idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
@@ -18,117 +18,129 @@ function coberturaCurta(dias: number | null): string {
   return cobertura(dias);
 }
 
+const custoDe = (g: GrupoTrade) => g.custoFinanceiro ?? g.custoFinanceiroMes;
 const SELIC = `Selic ${(REGRAS_PADRAO.taxaSelicAnual * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% a.a.`;
 
-/** Barra de categorias: um botão por grupo, do mais grave para o menos grave, com setas para passar. */
-function SeletorGrupo({
+/** Lista de categorias (feita para dezenas delas): busca, gravidade e uma barra do tamanho do custo financeiro. */
+function ListaCategorias({
   grupos,
   atual,
-  onMudar,
+  onEscolher,
 }: {
   grupos: GrupoTrade[];
-  atual: number;
-  onMudar: (i: number) => void;
+  atual: string | undefined;
+  onEscolher: (nome: string) => void;
 }) {
-  const seta = "flex min-h-11 w-11 shrink-0 items-center justify-center border border-borda-forte text-xl text-texto hover:bg-superficie-2 disabled:opacity-30";
+  const [busca, setBusca] = useState("");
+  const maior = Math.max(1, ...grupos.map(custoDe));
+  const termo = busca.trim().toLowerCase();
+  const filtrados = termo ? grupos.filter((g) => g.grupo.toLowerCase().includes(termo)) : grupos;
+  const ativoRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    ativoRef.current?.scrollIntoView({ block: "nearest" });
+  }, [atual]);
+
   return (
-    <nav aria-label="Categorias" className="mb-4 flex items-stretch gap-2">
-      <button className={seta} onClick={() => onMudar(atual - 1)} disabled={atual === 0} aria-label="Categoria anterior">
-        ‹
-      </button>
-      <div role="tablist" className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
-        {grupos.map((g, i) => {
-          const ativo = i === atual;
+    <aside aria-label="Categorias" className="flex min-h-0 flex-col border border-borda bg-superficie/30">
+      <div className="border-b border-borda p-3">
+        <label htmlFor="busca-categoria" className="sr-only">Buscar categoria</label>
+        <input
+          id="busca-categoria"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder={`Buscar entre ${grupos.length} categorias`}
+          className="min-h-10 w-full rounded border border-borda-forte bg-fundo px-3 text-sm placeholder:text-texto-2 focus:border-dourado focus:outline-none"
+        />
+      </div>
+      <ul role="listbox" aria-label="Categorias" className="min-h-0 flex-1 overflow-y-auto">
+        {filtrados.map((g) => {
+          const ativo = g.grupo === atual;
+          const custo = custoDe(g);
+          const tom = TOM_GRAVIDADE[g.gravidade];
           return (
-            <button
-              key={g.grupo}
-              role="tab"
-              aria-selected={ativo}
-              onClick={() => onMudar(i)}
-              className={`relative flex min-h-11 shrink-0 flex-col items-start justify-center border px-4 py-1.5 text-left transition-colors ${
-                ativo ? "border-dourado bg-superficie-2" : "border-borda hover:bg-superficie"
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <span aria-hidden className="h-2 w-2" style={{ background: corTom(TOM_GRAVIDADE[g.gravidade]) }} />
-                <span className={`whitespace-nowrap text-[15px] font-medium ${ativo ? "text-texto" : "text-texto-2"}`}>{g.grupo}</span>
-              </span>
-              <span className="num whitespace-nowrap text-[12px] text-texto-2">
-                {g.alertas.length} {g.alertas.length === 1 ? "produto" : "produtos"} · {moedaCurta(g.custoFinanceiro ?? g.custoFinanceiroMes)}
-              </span>
-            </button>
+            <li key={g.grupo}>
+              <button
+                ref={ativo ? ativoRef : undefined}
+                role="option"
+                aria-selected={ativo}
+                onClick={() => onEscolher(g.grupo)}
+                className={`relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 border-b border-borda px-4 py-3 text-left transition-colors ${
+                  ativo ? "bg-superficie-2" : "hover:bg-superficie"
+                }`}
+              >
+                {ativo && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-dourado" />}
+                <span className="flex min-w-0 items-center gap-2">
+                  <span aria-hidden className="h-2 w-2 shrink-0" style={{ background: corTom(tom) }} />
+                  <span className={`truncate text-[15px] font-medium ${ativo ? "text-texto" : "text-texto-2"}`}>{g.grupo}</span>
+                </span>
+                <span className="num text-sm text-serio">{moedaCurta(custo)}</span>
+                <span className="col-span-2 flex items-center gap-3">
+                  <span className="h-1 flex-1 bg-borda" aria-hidden>
+                    <span className="block h-full" style={{ width: `${Math.max(3, (custo / maior) * 100)}%`, background: "var(--serio)" }} />
+                  </span>
+                  <span className="num shrink-0 text-[12px] text-texto-2">
+                    {g.alertas.length} {g.alertas.length === 1 ? "produto" : "produtos"}
+                  </span>
+                </span>
+              </button>
+            </li>
           );
         })}
-      </div>
-      <button
-        className={seta}
-        onClick={() => onMudar(atual + 1)}
-        disabled={atual === grupos.length - 1}
-        aria-label="Próxima categoria"
-      >
-        ›
-      </button>
-    </nav>
+        {filtrados.length === 0 && <li className="px-4 py-6 text-sm text-texto-2">Nenhuma categoria com “{busca}”.</li>}
+      </ul>
+      <p className="border-t border-borda px-4 py-2 text-[12px] text-texto-2">Use ↑ ↓ para passar as categorias</p>
+    </aside>
   );
 }
 
-/** A categoria escolhida ocupando a tela: números do grupo no topo e os produtos lado a lado. */
-function PainelGrupo({
+/** A categoria escolhida: números da categoria no topo e os produtos em linhas. */
+function DetalheCategoria({
   g,
-  posicao,
-  total,
   acaoGrupo,
   onConcluir,
 }: {
   g: GrupoTrade;
-  posicao: number;
-  total: number;
   acaoGrupo?: string;
   onConcluir: (a: AlertaTrade, texto: string) => void;
 }) {
   const tom = TOM_GRAVIDADE[g.gravidade];
-  const custo = g.custoFinanceiro ?? g.custoFinanceiroMes;
   return (
-    <section aria-label={`Categoria ${g.grupo}`} className="border border-borda bg-superficie/30">
-      <span aria-hidden className="block h-[3px]" style={{ background: corTom(tom) }} />
-      <header className="grid gap-x-8 gap-y-4 border-b border-borda px-5 py-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0">
-          <p className="text-[13px] text-texto-2">
-            Categoria {posicao} de {total}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <h2 className="text-3xl font-medium">{g.grupo}</h2>
-            <Tag tom={tom}>{NOME_GRAVIDADE[g.gravidade]}</Tag>
-            <span className="text-sm text-texto-2">
-              {g.alertas.length} {g.alertas.length === 1 ? "produto" : "produtos"}, {inteiro(g.quantidade)} un
-            </span>
-          </div>
-          {acaoGrupo && (
-            <p className="mt-2 text-base">
-              <span className="text-texto-2">Sugestão do Agente de IA para a categoria: </span>
-              <span className="font-medium">{acaoGrupo}</span>
+    <section aria-label={`Categoria ${g.grupo}`} className="flex min-h-0 flex-col border border-borda bg-superficie/30">
+      <span aria-hidden className="block h-[3px] shrink-0" style={{ background: corTom(tom) }} />
+      <header className="shrink-0 border-b border-borda px-5 py-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h2 className="text-3xl font-medium">{g.grupo}</h2>
+              <Tag tom={tom}>{NOME_GRAVIDADE[g.gravidade]}</Tag>
+            </div>
+            <p className="mt-1 text-sm text-texto-2">
+              {g.alertas.length} {g.alertas.length === 1 ? "produto em alerta" : "produtos em alerta"}, {inteiro(g.quantidade)} unidades
             </p>
-          )}
+          </div>
+          <dl className="flex flex-wrap gap-x-10 gap-y-2">
+            <Valor rotulo="Valor parado" valor={moedaCurta(g.valorParado)} />
+            <Valor rotulo="Cobertura de estoque" valor={coberturaCurta(g.coberturaDias)} />
+            <Valor rotulo={g.coberturaDias === null ? "Custo financeiro / 30 dias" : "Custo financeiro"} valor={moeda(custoDe(g))} destaque />
+          </dl>
         </div>
-        <dl className="grid grid-cols-3 gap-x-8 gap-y-1 self-end">
-          <Valor rotulo="Valor parado" valor={moedaCurta(g.valorParado)} />
-          <Valor rotulo="Cobertura de estoque" valor={coberturaCurta(g.coberturaDias)} />
-          <Valor
-            rotulo={g.coberturaDias === null ? "Custo financeiro / 30 dias" : "Custo financeiro"}
-            valor={moeda(custo)}
-            destaque
-          />
-        </dl>
+        {acaoGrupo && (
+          <p className="mt-3 max-w-[90ch] border-l-2 border-dourado pl-3 text-base">
+            <span className="text-texto-2">Sugestão do Agente de IA para a categoria: </span>
+            {acaoGrupo}
+          </p>
+        )}
       </header>
-      <ul className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="hidden shrink-0 gap-x-6 border-b border-borda py-2 pr-4 pl-5 text-[12px] text-texto-2 xl:grid xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_auto]">
+        <span>Produto</span>
+        <span>Vendas nas últimas 8 semanas</span>
+        <span>Sugestão do Agente de IA</span>
+        <span className="w-[88px]" />
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto">
         {g.alertas.map((a) => (
-          <LinhaTrade
-            key={a.id}
-            alerta={a}
-            sozinho={g.alertas.length === 1}
-            gravidadeGrupo={g.gravidade}
-            onConcluir={(t) => onConcluir(a, t)}
-          />
+          <LinhaTrade key={a.id} alerta={a} gravidadeGrupo={g.gravidade} onConcluir={(t) => onConcluir(a, t)} />
         ))}
       </ul>
     </section>
@@ -137,7 +149,7 @@ function PainelGrupo({
 
 function Valor({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
-    <div className="min-w-0">
+    <div>
       <dt className="text-[13px] text-texto-2">{rotulo}</dt>
       <dd className={`num numero-grande text-2xl ${destaque ? "text-serio" : ""}`}>{valor}</dd>
     </div>
@@ -153,25 +165,25 @@ export function TelaTrade() {
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
   const grupos = useMemo(() => agruparPorGrupo(ativos), [ativos]);
-  // Fica na categoria escolhida (mesmo se a ordem mudar); se ela sumir, volta para a mais grave.
+  // Fica na categoria escolhida; se ela sumir (tudo concluído), vai para a mais grave.
   const atual = Math.max(0, grupos.findIndex((g) => g.grupo === escolhido));
   const grupo = grupos[atual];
-  const mudar = (i: number) => {
-    const g = grupos[Math.min(Math.max(i, 0), grupos.length - 1)];
-    if (g) setEscolhido(g.grupo);
-  };
 
-  // Setas do teclado também passam as categorias (fora de campos de texto e janelas abertas).
+  // ↑ ↓ passam as categorias (fora de campos de texto e janelas abertas).
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      const alvo = e.target as HTMLElement;
-      if (alvo.closest("input, textarea, [role=dialog]")) return;
-      if (e.key === "ArrowRight") mudar(atual + 1);
-      if (e.key === "ArrowLeft") mudar(atual - 1);
+      if ((e.target as HTMLElement).closest("input, textarea, [role=dialog]")) return;
+      const passo = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (!passo) return;
+      const g = grupos[Math.min(Math.max(atual + passo, 0), grupos.length - 1)];
+      if (g) {
+        e.preventDefault();
+        setEscolhido(g.grupo);
+      }
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  });
+  }, [grupos, atual]);
 
   useEffect(() => {
     if (dados) marcarVistos(dados.alertas.map((a) => a.id));
@@ -193,7 +205,7 @@ export function TelaTrade() {
   }
 
   return (
-    <div className="mx-auto max-w-[1600px]">
+    <div className="mx-auto max-w-[1920px]">
       <Cabecalho
         titulo="Trade Marketing"
         compacto
@@ -204,10 +216,9 @@ export function TelaTrade() {
         direita={
           dados ? (
             <span className="num text-sm text-texto-2">
-              <span className="text-texto">{moedaCurta(valorTotal)}</span> parados ·{" "}
-              <span className="text-serio" title={`Na cobertura, ${SELIC}`}>{moedaCurta(custoTotal)} de custo financeiro</span> ·{" "}
-              {ativos.length} produtos em {grupos.length} categorias
-              {urgentes > 0 && <span className="text-critico"> · {urgentes} urgentes</span>}
+              <span className="text-texto">{moedaCurta(valorTotal)}</span> parados, custando{" "}
+              <span className="text-serio" title={`Na cobertura, ${SELIC}`}>{moedaCurta(custoTotal)}</span> em {grupos.length} categorias
+              {urgentes > 0 && <span className="text-critico">, {urgentes} produtos urgentes</span>}
             </span>
           ) : undefined
         }
@@ -217,16 +228,12 @@ export function TelaTrade() {
       {!erro && dados && ativos.length === 0 && <Vazio>Nenhum produto em alerta agora.</Vazio>}
 
       {dados && grupo ? (
-        <>
-          <SeletorGrupo grupos={grupos} atual={atual} onMudar={mudar} />
-          <PainelGrupo
-            g={grupo}
-            posicao={atual + 1}
-            total={grupos.length}
-            acaoGrupo={dados.acoesGrupo?.[grupo.grupo]}
-            onConcluir={concluir}
-          />
-        </>
+        <div className="grid gap-3 lg:h-[calc(100dvh-190px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)]">
+          <div className="max-h-[50vh] min-h-0 lg:max-h-none">
+            <ListaCategorias grupos={grupos} atual={grupo.grupo} onEscolher={setEscolhido} />
+          </div>
+          <DetalheCategoria g={grupo} acaoGrupo={dados.acoesGrupo?.[grupo.grupo]} onConcluir={concluir} />
+        </div>
       ) : (
         !erro && !dados && <div className="h-[60vh]" aria-hidden />
       )}
