@@ -100,13 +100,16 @@ export async function GET(req: Request) {
       estoqueVivo.set(`${cod}|${tipo}`, (estoqueVivo.get(`${cod}|${tipo}`) ?? 0) + q);
     }
 
-    // 2) Saídas das últimas 4 semanas (base do consumo diário), mesma definição da leitura.
+    // 2) Saídas das últimas 4 semanas (base do consumo diário), MESMA definição da leitura:
+    //    semanas 0 a 3 (FLOOR((hoje - DTNEG)/7) <= 3), e não "<= 28 dias" corrido.
+    const semanaExpr = dialeto === "oracle" ? "FLOOR((TRUNC(SYSDATE) - TRUNC(C.DTNEG)) / 7)" : "(DATEDIFF(DAY, C.DTNEG, GETDATE()) / 7)";
     const saidasVivo = new Map<string, number>();
     for (const l of await consultar(
       `SELECT I.CODPROD, I.CODLOCALORIG AS CODLOCAL, SUM(I.QTDNEG) AS QTD
        FROM TGFITE I JOIN TGFCAB C ON C.NUNOTA = I.NUNOTA
        WHERE C.STATUSNOTA = 'L' AND I.ATUALESTOQUE < 0 AND C.TIPMOV IN ('V','Q','F')
-         AND C.DTNEG >= ${diasAtras(dialeto, 28)} AND I.CODLOCALORIG IN (${locais}) AND I.CODPROD IN (${listaCod})
+         AND C.DTNEG >= ${diasAtras(dialeto, 56)} AND ${semanaExpr} <= 3
+         AND I.CODLOCALORIG IN (${locais}) AND I.CODPROD IN (${listaCod})
        GROUP BY I.CODPROD, I.CODLOCALORIG`,
     )) {
       const tipo = tipoDoLocal.get(num(l.CODLOCAL));
