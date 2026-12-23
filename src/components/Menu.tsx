@@ -42,53 +42,48 @@ export function Menu() {
         );
       })}
     </nav>
-    <aside className="nao-imprimir flex w-full shrink-0 flex-col gap-4 border-b border-borda px-4 py-2 md:gap-8 md:px-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 md:py-8 [--logo:28px] md:[--logo:52px]">
-      <div className="flex items-center justify-between gap-3">
-        <Link href={itens[0]?.href ?? "/"} aria-label="Início" className="block">
-          <Logo altura="var(--logo)" />
+    {/* Barra de cima (no lugar da lateral): sobra a largura toda para as telas */}
+    <header className="nao-imprimir sticky top-0 z-30 border-b border-borda bg-fundo/95 backdrop-blur">
+      <div className="flex h-14 items-center gap-8 px-4 sm:px-6 md:px-8">
+        <Link href={itens[0]?.href ?? "/"} aria-label="Início" className="block shrink-0">
+          <Logo altura="28px" />
         </Link>
-        {usuario && (
-          <button onClick={sair} className="min-h-11 shrink-0 px-2 text-sm text-texto-2 hover:text-texto md:hidden">
-            Sair
-          </button>
-        )}
-      </div>
-      <nav className="hidden flex-col gap-0.5 md:flex">
-        {itens.map((i) => {
-          const ativo = caminho.startsWith(i.href);
-          return (
-            <Link
-              key={i.href}
-              href={i.href}
-              aria-current={ativo ? "page" : undefined}
-              className={`relative whitespace-nowrap py-2.5 pl-3 text-[15px] transition-colors ${
-                ativo ? "text-texto" : "text-texto-2 hover:text-texto"
-              }`}
-            >
-              {ativo && <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[2px] bg-dourado" />}
-              {i.rotulo}
+        <nav className="hidden h-full items-stretch gap-6 md:flex">
+          {itens.map((i) => {
+            const ativo = caminho.startsWith(i.href);
+            return (
+              <Link
+                key={i.href}
+                href={i.href}
+                aria-current={ativo ? "page" : undefined}
+                className={`relative flex items-center whitespace-nowrap text-[15px] transition-colors ${
+                  ativo ? "text-texto" : "text-texto-2 hover:text-texto"
+                }`}
+              >
+                {ativo && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-dourado" />}
+                {i.rotulo}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex items-center gap-5 text-sm text-texto-2">
+          {veTV && (
+            <Link href="/tv" target="_blank" className="hidden underline-offset-4 hover:text-dourado hover:underline lg:block">
+              Abrir na TV
             </Link>
-          );
-        })}
-      </nav>
-      <div className="mt-auto hidden flex-col gap-4 md:flex">
-        {veTV && (
-          <Link href="/tv" target="_blank" className="text-sm text-texto-2 underline-offset-4 hover:text-dourado hover:underline">
-            Abrir Trade Marketing na TV
-          </Link>
-        )}
-        {usuario && (
-          <div className="flex flex-col gap-1 border-t border-borda pt-4 text-sm">
-            <span className="truncate font-medium" title={usuario.email}>{usuario.nome}</span>
-            <span className="text-texto-2">{rotuloPapel(usuario.papel)}</span>
-            <div className="mt-2 flex gap-4">
-              <button onClick={abrirTrocaSenha} className="text-texto-2 hover:text-texto">Trocar senha</button>
-              <button onClick={sair} className="text-texto-2 hover:text-texto">Sair</button>
-            </div>
-          </div>
-        )}
+          )}
+          {usuario && (
+            <>
+              <span className="hidden max-w-48 truncate border-l border-borda pl-5 lg:block" title={`${usuario.email} · ${rotuloPapel(usuario.papel)}`}>
+                <span className="text-texto">{usuario.nome}</span> · {rotuloPapel(usuario.papel)}
+              </span>
+              <button onClick={abrirTrocaSenha} className="hidden min-h-11 hover:text-texto md:block">Trocar senha</button>
+              <button onClick={sair} className="min-h-11 px-1 hover:text-texto">Sair</button>
+            </>
+          )}
+        </div>
       </div>
-    </aside>
+    </header>
     </>
   );
 }
