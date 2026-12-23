@@ -15,6 +15,9 @@ import { ConcluidosRecentes } from "../ConcluidosRecentes";
 /** Quantos itens mostrar por estoque: só os mais urgentes, para a tela ficar legível. */
 const MAXIMO_POR_ESTOQUE = 5;
 
+/** Abaixo deste giro (unidades por dia) o item vende pouquíssimo (~9/mês): compra eventual, não enche a lista. */
+const LIMIAR_BAIXO_GIRO = 0.3;
+
 /** Um quadro por estoque, com as próprias urgências (do mais urgente para o menos urgente). */
 function QuadroEstoque({
   estoque,
@@ -129,6 +132,46 @@ function ProducaoPropria({ alertas }: { alertas: AlertaCompra[] }) {
   );
 }
 
+/** Baixo giro: itens que vendem pouquíssimo. Ainda se compra, mas de vez em quando — por isso saem
+ *  da contagem de urgentes e ficam numa seção recolhida, com Pedir e Concluir normais. */
+function BaixoGiro({ alertas, onConcluir }: { alertas: AlertaCompra[]; onConcluir: (a: AlertaCompra, texto: string) => void }) {
+  const porEstoque = useMemo(() => {
+    const m = new Map<TipoEstoque, AlertaCompra[]>();
+    for (const a of [...alertas].sort((x, y) => y.item.consumoDiario - x.item.consumoDiario)) {
+      const l = m.get(a.item.estoque) ?? [];
+      l.push(a);
+      m.set(a.item.estoque, l);
+    }
+    return m;
+  }, [alertas]);
+  if (alertas.length === 0) return null;
+
+  return (
+    <details className="nao-imprimir mt-8 border-t border-borda">
+      <summary className="cursor-pointer select-none py-4 text-sm text-texto-2 hover:text-texto">
+        Baixo giro — compra eventual ({inteiro(alertas.length)})
+      </summary>
+      <p className="mb-3 max-w-prose text-[13px] text-texto-2">
+        Itens que vendem pouquíssimo (menos de ~9 por mês). Ainda se compra, só que raramente — por isso ficam fora da lista de urgentes.
+      </p>
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+        {ESTOQUES_COMPRAS.filter((e) => porEstoque.get(e)?.length).map((e) => (
+          <div key={e} className="min-w-0">
+            <h3 className="mb-1.5 text-[13px] font-medium text-texto-2">
+              {NOMES_ESTOQUE[e]} <span className="num">({porEstoque.get(e)!.length})</span>
+            </h3>
+            <ul className="border border-borda bg-superficie/30">
+              {porEstoque.get(e)!.map((a) => (
+                <LinhaCompra key={a.id} alerta={a} onConcluir={(t) => onConcluir(a, t)} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 /** Leva até o item na tela e faz ele piscar de leve. */
 function irPara(id: string) {
   const el = document.getElementById(`alerta-${id}`);
@@ -147,8 +190,11 @@ export function TelaCompras() {
   const ocultos = useMemo(() => idsOcultos(registros), [registros]);
   const ativos = useMemo(() => (dados?.alertas ?? []).filter((a) => !ocultos.has(a.id)), [dados, ocultos]);
   // Compra = fornecedor externo. Produção própria (feita/transferida dentro da BRK) vai à parte: não se compra.
-  const paraComprar = useMemo(() => ativos.filter((a) => !a.item.producaoPropria), [ativos]);
   const producao = useMemo(() => ativos.filter((a) => a.item.producaoPropria), [ativos]);
+  const comprados = useMemo(() => ativos.filter((a) => !a.item.producaoPropria), [ativos]);
+  // Dentro das compras: giro alto enche os quadros; baixo giro (compra eventual) vai para a seção recolhida.
+  const paraComprar = useMemo(() => comprados.filter((a) => a.item.consumoDiario >= LIMIAR_BAIXO_GIRO), [comprados]);
+  const baixoGiro = useMemo(() => comprados.filter((a) => a.item.consumoDiario < LIMIAR_BAIXO_GIRO), [comprados]);
   const porEstoque = useMemo(() => {
     const m = new Map<TipoEstoque, AlertaCompra[]>(ESTOQUES_COMPRAS.map((e) => [e, []]));
     for (const a of paraComprar) m.get(a.item.estoque)?.push(a);
@@ -245,6 +291,8 @@ export function TelaCompras() {
       ) : (
         !erro && <div className="h-[60vh]" aria-hidden />
       )}
+
+      {dados && <BaixoGiro alertas={baixoGiro} onConcluir={concluir} />}
 
       {dados && <ProducaoPropria alertas={producao} />}
 
