@@ -6,6 +6,22 @@ import { dataCurta, hora } from "@/lib/formato";
 /** Depois de quantas horas sem ler o Sankhya os dados são marcados como desatualizados (lê às 7h e às 13h). */
 const HORAS_DESATUALIZADO = 20;
 
+function AvisoDesatualizado({ em }: { em: string }) {
+  const [velho, setVelho] = useState(false);
+  useEffect(() => {
+    const conferir = () => setVelho(Date.now() - new Date(em).getTime() > HORAS_DESATUALIZADO * 3_600_000);
+    conferir();
+    const t = setInterval(conferir, 60_000);
+    return () => clearInterval(t);
+  }, [em]);
+  if (!velho) return null;
+  return (
+    <span className="font-medium text-critico" title="A última leitura do Sankhya é antiga. Confira a sincronização em Configurações.">
+      Dados desatualizados
+    </span>
+  );
+}
+
 export type Tom = "critico" | "serio" | "aviso" | "ok" | "neutro";
 
 const COR_TOM: Record<Tom, string> = {
@@ -92,11 +108,7 @@ export function Cabecalho({
             Dados de exemplo
           </span>
         )}
-        {fonte === "sankhya" && atualizadoEm && Date.now() - new Date(atualizadoEm).getTime() > HORAS_DESATUALIZADO * 3_600_000 && (
-          <span className="font-medium text-critico" title="A última leitura do Sankhya é antiga. Confira a sincronização em Configurações.">
-            Dados desatualizados
-          </span>
-        )}
+        {fonte === "sankhya" && atualizadoEm && <AvisoDesatualizado em={atualizadoEm} />}
         {atualizadoEm && (
           <span className={grande ? "text-base" : ""}>
             {fonte === "sankhya" ? "Sankhya lido" : "Atualizado"} {dataCurta(atualizadoEm) === dataCurta(new Date()) ? "às" : `em ${dataCurta(atualizadoEm)} às`}{" "}
