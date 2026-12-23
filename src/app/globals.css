@@ -125,6 +125,28 @@ h1,
   .tv-grupo .tv-g-apoio { font-size: min(33cqh, 1.45vw); }
 }
 
+/* Modo alarme do Assistente de Compras: borda vermelha em volta da tela, respirando devagar. */
+@keyframes alarme-respira {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+.alarme-borda {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 2px rgb(242 109 109 / 0.6),
+    inset 0 0 140px rgb(242 109 109 / 0.16);
+  animation: alarme-respira 2.6s ease-in-out infinite;
+}
+@keyframes alarme-destaque {
+  0%, 100% { background-color: transparent; }
+  30% { background-color: rgb(242 109 109 / 0.22); }
+}
+.alarme-destaque { animation: alarme-destaque 1.6s ease-in-out 2; }
+.alarme-ponto { animation: alarme-respira 1.6s ease-in-out infinite; }
+
 :focus-visible {
   outline: 2px solid var(--dourado);
   outline-offset: 2px;

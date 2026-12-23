@@ -36,7 +36,13 @@ function resumoMinimo(alerta: AlertaCompra): string | null {
 }
 
 /** Um item dentro da coluna do estoque: informações à esquerda, quanto pedir e o botão à direita. */
+/** Muito urgente: já passou do dia de comprar (vai faltar antes da entrega chegar). */
+export function ehCritico(a: AlertaCompra): boolean {
+  return a.urgencia === "urgente" && a.diasAteComprar <= 0;
+}
+
 export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onConcluir: (texto: string) => void }) {
+  const critico = ehCritico(alerta);
   const { item, urgencia } = alerta;
   const tom = TOM_URGENCIA[urgencia];
   const minimo = resumoMinimo(alerta);
@@ -44,7 +50,10 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
   const detalhe = `${item.fornecedor.nome} · ${quantidade(item.quantidade, item.unidade)} em estoque · entrega ${item.fornecedor.prazoEntregaDias} dias`;
 
   return (
-    <li className="relative flex flex-col gap-0.5 border-b border-borda py-3 pr-3 pl-4 last:border-b-0">
+    <li
+      id={`alerta-${alerta.id}`}
+      className={`relative flex scroll-mt-24 flex-col gap-0.5 border-b border-borda py-3 pr-3 pl-4 last:border-b-0 ${critico ? "bg-critico/[0.07]" : ""}`}
+    >
       <span aria-hidden className="absolute top-3 bottom-3 left-0 w-[3px]" style={{ background: corTom(tom) }} />
 
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
