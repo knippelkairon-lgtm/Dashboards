@@ -1,4 +1,5 @@
 "use client";
+import { useId, useState } from "react";
 import { cobertura, inteiro, moeda, moedaCurta, porcentagem } from "@/lib/formato";
 import { REGRAS_PADRAO } from "@/lib/regras";
 import { NOMES_ESTOQUE, type AlertaTrade, type Gravidade } from "@/lib/tipos";
@@ -53,83 +54,77 @@ function limiteDesconto(a: AlertaTrade) {
 }
 
 /**
- * Vendas das últimas 8 semanas: barras com cantos arredondados presas na base, as 4 semanas
- * anteriores em tom apagado e as 4 últimas mais fortes (a atual em vermelho), com duas linhas de
- * referência: média das 4 anteriores (tracejada) e média das 4 últimas (contínua). Passe o mouse
- * numa barra para ver a semana e o número.
+ * Vendas das últimas 8 semanas em linha fina com área suave. Vermelho quando o produto é urgente
+ * ou as vendas caíram; neutro caso contrário. Passe o mouse para ver cada semana.
  */
-function BarrasVendas({ valores }: { valores: number[] }) {
+function LinhaVendas({ valores, alerta }: { valores: number[]; alerta: boolean }) {
+  const [foco, setFoco] = useState<number | null>(null);
+  const idArea = `area-${useId().replace(/:/g, "")}`;
   const n = valores.length;
-  const metade = Math.floor(n / 2);
-  const mediaAntes = soma(valores.slice(0, metade)) / Math.max(1, metade);
-  const mediaAgora = soma(valores.slice(metade)) / Math.max(1, n - metade);
-  const maior = Math.max(1, ...valores, mediaAntes) * 1.08;
-  const alt = (v: number) => `${(v / maior) * 100}%`;
-  const fmt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const maior = Math.max(1, ...valores);
+  const x = (i: number) => (n > 1 ? (i / (n - 1)) * 100 : 50);
+  const y = (v: number) => 92 - (v / maior) * 80; // 12% de folga em cima, 8% embaixo
+  const pontos = valores.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const cor = alerta ? "var(--critico)" : "var(--texto-2)";
   const semana = (i: number) => {
     const atras = n - 1 - i;
     return atras === 0 ? "Esta semana" : atras === 1 ? "Semana passada" : `Há ${atras} semanas`;
   };
+  const ativo = foco ?? n - 1;
 
   return (
     <figure className="m-0">
-      <div className="relative h-20" role="img" aria-label={`Vendas por semana, da mais antiga para a atual: ${valores.join(", ")} unidades`}>
-        {/* grade recessiva: só a base */}
-        <span aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-borda-forte" />
-        {/* separação antes / últimas 4 */}
-        <span aria-hidden className="absolute top-0 bottom-0 w-px bg-borda" style={{ left: `${(metade / n) * 100}%` }} />
+      <div className="relative h-16" onMouseLeave={() => setFoco(null)}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+          <defs>
+            <linearGradient id={idArea} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={cor} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={cor} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={`0,100 ${pontos} 100,100`} fill={`url(#${idArea})`} />
+          <polyline points={pontos} fill="none" stroke={cor} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
 
-        <div className="absolute inset-0 grid items-end gap-[2px]" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-          {valores.map((v, i) => {
-            const atual = i === n - 1;
-            const recente = i >= metade;
-            return (
-              <div key={i} className="group relative flex h-full items-end justify-center">
-                <span
-                  className="block w-full max-w-7 rounded-t-[4px] transition-opacity group-hover:opacity-80"
-                  style={{
-                    height: v > 0 ? alt(v) : "2px",
-                    background: atual ? "var(--critico)" : recente ? "var(--texto-2)" : "var(--borda-forte)",
-                  }}
-                />
-                {/* dica ao passar o mouse */}
-                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded border border-borda-forte bg-fundo px-2 py-1 text-sm shadow-lg group-hover:block">
-                  <span className="text-texto-2">{semana(i)}: </span>
-                  <span className="num font-medium">{inteiro(v)} un</span>
-                </span>
-              </div>
-            );
-          })}
+        {/* guia vertical da semana em foco */}
+        {foco !== null && (
+          <span aria-hidden className="absolute top-0 bottom-0 w-px bg-borda-forte" style={{ left: `${x(foco)}%` }} />
+        )}
+        {/* ponto da semana em foco (ou da atual) */}
+        <span
+          aria-hidden
+          className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-superficie"
+          style={{ left: `${x(ativo)}%`, top: `${y(valores[ativo])}%`, background: cor }}
+        />
+        {/* dica */}
+        {foco !== null && (
+          <span
+            className="pointer-events-none absolute bottom-full z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded border border-borda-forte bg-fundo px-2 py-1 text-sm shadow-lg"
+            style={{ left: `${Math.min(85, Math.max(15, x(foco)))}%` }}
+          >
+            <span className="text-texto-2">{semana(foco)}: </span>
+            <span className="num font-medium">{inteiro(valores[foco])} un</span>
+          </span>
+        )}
+        {/* áreas de toque, uma por semana */}
+        <div className="absolute inset-0 flex">
+          {valores.map((v, i) => (
+            <span key={i} className="h-full flex-1" onMouseEnter={() => setFoco(i)} />
+          ))}
         </div>
-
-        {/* média das 4 semanas anteriores (tracejada, atravessa tudo) */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-texto-2/70"
-          style={{ bottom: alt(mediaAntes) }}
-        />
-        {/* média das 4 últimas (contínua, só sobre elas) */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute right-0 border-t-2 border-texto"
-          style={{ bottom: alt(mediaAgora), left: `${(metade / n) * 100}%` }}
-        />
       </div>
-
-      <div className={`mt-1 grid grid-cols-2 ${T3}`}>
-        <span>4 semanas antes</span>
-        <span className="pl-2">Últimas 4</span>
-      </div>
-      <figcaption className={`mt-1 flex flex-wrap gap-x-4 gap-y-0.5 ${T3}`}>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="w-4 border-t-2 border-dashed border-texto-2/70" />
-          média antes <span className="num text-texto">{fmt(mediaAntes)}</span>/sem
+      <figcaption className={`mt-1.5 flex justify-between ${T3}`}>
+        <span>
+          8 semanas atrás <span className="num text-texto">{inteiro(valores[0])}</span>
         </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="w-4 border-t-2 border-texto" />
-          agora <span className="num text-texto">{fmt(mediaAgora)}</span>/sem
+        <span>
+          esta semana{" "}
+          <span className="num font-medium" style={{ color: alerta ? "var(--critico)" : "var(--texto)" }}>
+            {inteiro(valores[n - 1])}
+          </span>
         </span>
       </figcaption>
+      <span className="sr-only">Vendas por semana, da mais antiga para a atual: {valores.join(", ")} unidades.</span>
     </figure>
   );
 }
@@ -212,7 +207,7 @@ export function LinhaTrade({
           {variacao !== null && `, contra ${inteiro(antes)} antes (${variacao > 0 ? "+" : ""}${porcentagem(variacao)})`}
         </p>
         <div className="mt-3">
-          <BarrasVendas valores={v} />
+          <LinhaVendas valores={v} alerta={alerta.gravidade === "critico" || (variacao !== null && variacao < 0)} />
         </div>
       </div>
 
