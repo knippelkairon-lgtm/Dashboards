@@ -147,6 +147,14 @@ h1,
 .alarme-destaque { animation: alarme-destaque 1.6s ease-in-out 2; }
 .alarme-ponto { animation: alarme-respira 1.6s ease-in-out infinite; }
 
+/* Telas grandes (TV): tudo que usa rem cresce junto. */
+@media (min-width: 1800px) {
+  html { font-size: 18px; }
+}
+@media (min-width: 2400px) {
+  html { font-size: 22px; }
+}
+
 :focus-visible {
   outline: 2px solid var(--dourado);
   outline-offset: 2px;

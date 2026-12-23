@@ -78,14 +78,14 @@ function ListaCategorias({
                 {ativo && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-dourado" />}
                 <span className="flex min-w-0 items-center gap-2">
                   <span aria-hidden className="h-2 w-2 shrink-0" style={{ background: corTom(tom) }} />
-                  <span className={`truncate text-[15px] font-medium ${ativo ? "text-texto" : "text-texto-2"}`}>{g.grupo}</span>
+                  <span className={`truncate text-lg font-medium ${ativo ? "text-texto" : "text-texto-2"}`}>{g.grupo}</span>
                 </span>
-                <span className="num text-sm text-serio">{moedaCurta(custo)}</span>
+                <span className="num text-base font-medium text-serio">{moedaCurta(custo)}</span>
                 <span className="col-span-2 flex items-center gap-3">
-                  <span className="h-1 flex-1 bg-borda" aria-hidden>
+                  <span className="h-1.5 flex-1 bg-borda" aria-hidden>
                     <span className="block h-full" style={{ width: `${Math.max(3, (custo / maior) * 100)}%`, background: "var(--serio)" }} />
                   </span>
-                  <span className="num shrink-0 text-[12px] text-texto-2">
+                  <span className="num shrink-0 text-[13px] text-texto-2">
                     {g.alertas.length} {g.alertas.length === 1 ? "produto" : "produtos"}
                   </span>
                 </span>
@@ -118,10 +118,10 @@ function DetalheCategoria({
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <h2 className="text-3xl font-medium">{g.grupo}</h2>
+              <h2 className="text-4xl font-medium 2xl:text-5xl">{g.grupo}</h2>
               <Tag tom={tom}>{NOME_GRAVIDADE[g.gravidade]}</Tag>
             </div>
-            <p className="mt-1 text-sm text-texto-2">
+            <p className="mt-1 text-base text-texto-2">
               {g.alertas.length} {g.alertas.length === 1 ? "produto em alerta" : "produtos em alerta"}, {inteiro(g.quantidade)} unidades
             </p>
           </div>
@@ -132,13 +132,13 @@ function DetalheCategoria({
           </dl>
         </div>
         {acaoGrupo && (
-          <p className="mt-3 max-w-[90ch] border-l-2 border-dourado pl-3 text-base">
+          <p className="mt-3 max-w-[90ch] border-l-2 border-dourado pl-3 text-lg">
             <span className="text-texto-2">Sugestão do Agente de IA para a categoria: </span>
             {acaoGrupo}
           </p>
         )}
       </header>
-      <div className={`hidden shrink-0 gap-x-8 border-b border-borda py-2 pr-4 pl-5 text-[12px] text-texto-2 xl:grid ${COLUNAS_TRADE}`}>
+      <div className={`hidden shrink-0 gap-x-8 border-b border-borda py-2 pr-5 pl-6 text-[13px] text-texto-2 xl:grid ${COLUNAS_TRADE}`}>
         <span>Produto e números</span>
         <span>Vendas por semana</span>
         <span>Sugestão do Agente de IA</span>
@@ -156,8 +156,8 @@ function DetalheCategoria({
 function Valor({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
     <div>
-      <dt className="text-[13px] text-texto-2">{rotulo}</dt>
-      <dd className={`num numero-grande text-2xl ${destaque ? "text-serio" : ""}`}>{valor}</dd>
+      <dt className="text-sm text-texto-2">{rotulo}</dt>
+      <dd className={`num numero-grande text-3xl 2xl:text-4xl ${destaque ? "text-serio" : ""}`}>{valor}</dd>
     </div>
   );
 }
@@ -221,7 +221,7 @@ export function TelaTrade() {
         onAtualizar={atualizar}
         direita={
           dados ? (
-            <span className="num text-sm text-texto-2">
+            <span className="num text-base text-texto-2">
               <span className="text-texto">{moedaCurta(valorTotal)}</span> parados, custando{" "}
               <span className="text-serio" title={`Na cobertura, ${SELIC}`}>{moedaCurta(custoTotal)}</span> em {grupos.length} categorias
               {urgentes > 0 && <span className="text-critico">, {urgentes} produtos urgentes</span>}
@@ -234,7 +234,7 @@ export function TelaTrade() {
       {!erro && dados && ativos.length === 0 && <Vazio>Nenhum produto em alerta agora.</Vazio>}
 
       {dados && grupo ? (
-        <div className="grid gap-3 lg:h-[calc(100dvh-190px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="grid gap-3 lg:h-[calc(100dvh-190px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]">
           <div className="max-h-[50vh] min-h-0 lg:max-h-none">
             <ListaCategorias grupos={grupos} atual={grupo.grupo} onEscolher={setEscolhido} />
           </div>

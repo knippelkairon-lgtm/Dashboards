@@ -46,17 +46,17 @@ function limiteDesconto(a: AlertaTrade) {
 function BarrasVendas({ valores }: { valores: number[] }) {
   const maior = Math.max(1, ...valores);
   return (
-    <div className="flex h-[74px] items-end gap-1" role="img" aria-label={`Vendas por semana: ${valores.join(", ")}`}>
+    <div className="flex h-[96px] items-end gap-1" role="img" aria-label={`Vendas por semana: ${valores.join(", ")}`}>
       {valores.map((v, i) => {
         const recente = i >= valores.length - 4;
         const ultima = i === valores.length - 1;
         return (
           <div key={i} className="flex flex-1 flex-col items-center justify-end gap-0.5">
-            <span className={`num text-[11px] ${ultima ? "text-texto" : "text-texto-2"}`}>{inteiro(v)}</span>
+            <span className={`num text-[13px] 2xl:text-sm ${ultima ? "font-medium text-texto" : "text-texto-2"}`}>{inteiro(v)}</span>
             <span
-              className="block w-full max-w-6"
+              className="block w-full max-w-8"
               style={{
-                height: `${Math.max(2, (v / maior) * 48)}px`,
+                height: `${Math.max(2, (v / maior) * 66)}px`,
                 background: ultima ? "var(--critico)" : recente ? "var(--texto-2)" : "var(--borda-forte)",
               }}
             />
@@ -70,8 +70,8 @@ function BarrasVendas({ valores }: { valores: number[] }) {
 function Numero({ rotulo, valor, tom }: { rotulo: string; valor: string; tom?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12px] text-texto-2">{rotulo}</dt>
-      <dd className={`num truncate text-sm font-medium ${tom ?? ""}`}>{valor}</dd>
+      <dt className="text-[13px] text-texto-2 2xl:text-sm">{rotulo}</dt>
+      <dd className={`num numero-grande truncate text-lg 2xl:text-xl ${tom ?? ""}`}>{valor}</dd>
     </div>
   );
 }
@@ -97,19 +97,19 @@ export function LinhaTrade({
   const margemBaixa = alerta.margemAtual < REGRAS_PADRAO.margemMinima;
 
   return (
-    <li className={`relative grid gap-x-8 gap-y-4 border-b border-borda py-5 pr-4 pl-5 last:border-b-0 md:grid-cols-2 xl:items-start ${COLUNAS_TRADE}`}>
-      <span aria-hidden className="absolute top-5 bottom-5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
+    <li className={`relative grid gap-x-8 gap-y-4 border-b border-borda py-6 pr-5 pl-6 last:border-b-0 md:grid-cols-2 xl:items-start ${COLUNAS_TRADE}`}>
+      <span aria-hidden className="absolute top-6 bottom-6 left-0 w-1" style={{ background: corTom(tom) }} />
 
       {/* Produto e números do problema */}
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <h3 className="text-base font-medium leading-snug">{p.nome}</h3>
+          <h3 className="text-xl font-medium leading-snug 2xl:text-2xl">{p.nome}</h3>
           {alerta.gravidade !== gravidadeGrupo && <Tag tom={tom}>{NOME_GRAVIDADE[alerta.gravidade]}</Tag>}
         </div>
-        <p className="num text-[13px] text-texto-2">
+        <p className="num mt-0.5 text-[15px] text-texto-2">
           {NOMES_ESTOQUE[p.estoque]}, custo {moeda(p.custoUnitario)}, preço {moeda(p.precoVenda)}
         </p>
-        <dl className="mt-2.5 grid grid-cols-3 gap-x-4 gap-y-2">
+        <dl className="mt-3 grid grid-cols-3 gap-x-5 gap-y-3">
           <Numero rotulo="Em estoque" valor={`${inteiro(p.quantidade)} un`} />
           <Numero rotulo="Valor parado" valor={moedaCurta(alerta.valorParado)} />
           <Numero rotulo="Vale na venda" valor={moedaCurta(p.quantidade * p.precoVenda)} />
@@ -133,17 +133,17 @@ export function LinhaTrade({
       {/* Vendas semana a semana */}
       <div className="min-w-0">
         <BarrasVendas valores={v} />
-        <div className="mt-1 flex justify-between text-[11px] text-texto-2">
+        <div className="mt-1 flex justify-between text-[13px] text-texto-2">
           <span>8 semanas atrás</span>
           <span>esta semana</span>
         </div>
-        <p className="mt-2 text-sm font-medium" style={{ color: corTom("critico") }}>
+        <p className="mt-2 text-lg font-medium 2xl:text-xl" style={{ color: corTom("critico") }}>
           {alerta.problema}
         </p>
-        <p className="num text-[13px] text-texto-2">
+        <p className="num text-[15px] text-texto-2">
           Últimas 4 semanas: {inteiro(agora)} un{variacao !== null && `, antes ${inteiro(antes)} un (${variacao > 0 ? "+" : ""}${porcentagem(variacao)})`}
         </p>
-        <p className="num text-[13px] text-texto-2">
+        <p className="num text-[15px] text-texto-2">
           {alerta.vendaDiaria > 0 ? `Vende ${numero(alerta.vendaDiaria)} por dia` : "Sem venda nas últimas 4 semanas"}
           {p.diasSemVenda > 0 && `, ${p.diasSemVenda} dias sem vender`}
         </p>
@@ -151,11 +151,11 @@ export function LinhaTrade({
 
       {/* O que fazer */}
       <div className="min-w-0 md:col-span-2 xl:col-span-1">
-        <p className="text-[15px] leading-snug">{alerta.acao}</p>
-        <p className="mt-1.5 text-[13px] text-texto-2">
+        <p className="text-lg font-medium leading-snug 2xl:text-xl">{alerta.acao}</p>
+        <p className="mt-2 text-[15px] text-texto-2">
           <Tag tom={TOM_RISCO[alerta.nivelRisco]}>{NOME_RISCO[alerta.nivelRisco]}</Tag> {alerta.risco}
         </p>
-        <p className="num mt-2 border-t border-borda pt-2 text-[13px] text-texto-2">
+        <p className="num mt-2.5 border-t border-borda pt-2.5 text-[15px] text-texto-2">
           {limite.desconto > 0 ? (
             <>
               Desconto possível: até <span className="text-texto">{porcentagem(limite.desconto)}</span> (preço mínimo{" "}
