@@ -34,15 +34,18 @@ export async function GET(req: Request) {
     const locaisTrade = mapa.filter((m) => m.estoque === "revenda" || m.estoque === "loja").map((m) => Math.trunc(m.codlocal));
     const locaisTradeSql = locaisTrade.join(", ");
 
-    // Produtos do grupo que o Trade mostraria (estoque > 0 nos locais de revenda/loja), até 25.
-    const prods = await consultar(
-      `SELECT DISTINCT P.CODPROD, P.DESCRPROD
-       FROM TGFPRO P JOIN TGFGRU G ON G.CODGRUPOPROD = P.CODGRUPOPROD
-         JOIN TGFEST E ON E.CODPROD = P.CODPROD
-       WHERE G.DESCRGRUPOPROD = '${grupo}' AND E.CODPARC = 0 AND E.TIPO = 'P'
-         AND E.CODLOCAL IN (${locaisTradeSql}) AND (E.ESTOQUE - E.RESERVADO) > 0`,
-    );
-    const codigos = [...new Set(prods.map((p) => Math.trunc(num(p.CODPROD))))].filter(Number.isFinite).slice(0, 25);
+    // Se vierem códigos específicos (?codigos=1,2,3), confere só esses; senão, o grupo inteiro.
+    const codParam = (new URL(req.url).searchParams.get("codigos") || "").split(",").map((x) => Math.trunc(Number(x))).filter(Number.isFinite).filter(Boolean).slice(0, 30);
+    const prods = codParam.length
+      ? await consultar(`SELECT P.CODPROD, P.DESCRPROD FROM TGFPRO P WHERE P.CODPROD IN (${codParam.join(", ")})`)
+      : await consultar(
+          `SELECT DISTINCT P.CODPROD, P.DESCRPROD
+           FROM TGFPRO P JOIN TGFGRU G ON G.CODGRUPOPROD = P.CODGRUPOPROD
+             JOIN TGFEST E ON E.CODPROD = P.CODPROD
+           WHERE G.DESCRGRUPOPROD = '${grupo}' AND E.CODPARC = 0 AND E.TIPO = 'P'
+             AND E.CODLOCAL IN (${locaisTradeSql}) AND (E.ESTOQUE - E.RESERVADO) > 0`,
+        );
+    const codigos = [...new Set(prods.map((p) => Math.trunc(num(p.CODPROD))))].filter(Number.isFinite).slice(0, 30);
     if (!codigos.length) return Response.json({ erro: `Nenhum produto com estoque no grupo "${grupo}".` }, { status: 400, headers: SEM_CACHE });
     const lista = codigos.join(", ");
     const nome = new Map(prods.map((p) => [txt(p.CODPROD), txt(p.DESCRPROD)]));
