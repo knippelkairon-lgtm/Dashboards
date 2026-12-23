@@ -191,60 +191,149 @@ function Cofre() {
 }
 
 type LinhaSankhya = Record<string, string | number | null>;
+type EstoqueMapa = "" | "almoxarifado" | "materia_prima" | "revenda" | "loja";
+type RespostaSankhya = {
+  ok: boolean;
+  erro?: string;
+  mensagem?: string;
+  empresas?: LinhaSankhya[];
+  locais?: LinhaSankhya[];
+  mapa?: { codlocal: number; estoque: EstoqueMapa }[];
+};
 
-/** Testa o login no Sankhya e mostra empresas e locais de estoque (para mapear os 4 estoques). */
+const OPCOES_ESTOQUE: [EstoqueMapa, string][] = [
+  ["", "Não usar"],
+  ["almoxarifado", "Almoxarifado"],
+  ["revenda", "Revenda"],
+  ["materia_prima", "Matéria-prima"],
+  ["loja", "Loja"],
+];
+
+/**
+ * Sankhya: testa as chaves, lista os locais de estoque, deixa dizer qual local é cada estoque
+ * e lê os dados na hora (normalmente roda sozinho às 7h e às 13h).
+ */
 function TesteSankhya({
   chamar,
 }: {
-  chamar: (metodo: "POST", corpo?: object, url?: string) => Promise<{ ok: boolean; erro?: string; mensagem?: string; empresas?: LinhaSankhya[]; locais?: LinhaSankhya[] }>;
+  chamar: (metodo: "GET" | "POST" | "PUT", corpo?: object, url?: string) => Promise<RespostaSankhya>;
 }) {
-  const [rodando, setRodando] = useState(false);
-  const [r, setR] = useState<{ ok: boolean; texto: string; empresas?: LinhaSankhya[]; locais?: LinhaSankhya[] } | null>(null);
+  const [rodando, setRodando] = useState<"" | "teste" | "mapa" | "ler">("");
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [locais, setLocais] = useState<LinhaSankhya[] | null>(null);
+  const [mapa, setMapa] = useState<Record<number, EstoqueMapa>>({});
+
+  const botao = "min-h-10 rounded border border-borda-forte px-4 py-2 text-sm hover:bg-superficie-2 disabled:opacity-50";
+  const mapeados = Object.values(mapa).filter(Boolean).length;
+
   return (
-    <section className="flex flex-col gap-2 border-t border-borda pt-4">
+    <section className="flex flex-col gap-3 border-t border-borda pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-medium">Conexão com o Sankhya</p>
-          <p className="text-sm text-texto-2">Testa as chaves e lista as empresas e os locais de estoque. Só leitura.</p>
+          <p className="text-sm text-texto-2">Testa as chaves e lista os locais de estoque. Só leitura: o sistema nunca grava no Sankhya.</p>
         </div>
-        <button
-          disabled={rodando}
-          onClick={async () => {
-            setRodando(true);
-            setR(null);
-            const x = await chamar("POST", undefined, "/api/admin/sankhya");
-            setR({ ok: x.ok, texto: x.ok ? (x.mensagem ?? "Conectado.") : (x.erro ?? "Falhou"), empresas: x.empresas, locais: x.locais });
-            setRodando(false);
-          }}
-          className="min-h-10 rounded border border-borda-forte px-4 py-2 text-sm hover:bg-superficie-2 disabled:opacity-50"
-        >
-          {rodando ? "Testando…" : "Testar conexão"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            disabled={Boolean(rodando)}
+            className={botao}
+            onClick={async () => {
+              setRodando("teste");
+              setAviso(null);
+              const x = await chamar("POST", undefined, "/api/admin/sankhya");
+              setAviso({ ok: x.ok, texto: x.ok ? (x.mensagem ?? "Conectado.") : (x.erro ?? "Falhou") });
+              if (x.ok && x.locais) {
+                setLocais(x.locais);
+                const m = await chamar("GET", undefined, "/api/admin/sankhya/mapa");
+                if (m.ok && m.mapa) setMapa(Object.fromEntries(m.mapa.map((l) => [l.codlocal, l.estoque])));
+              }
+              setRodando("");
+            }}
+          >
+            {rodando === "teste" ? "Testando…" : "Testar conexão"}
+          </button>
+          <button
+            disabled={Boolean(rodando)}
+            className={botao}
+            onClick={async () => {
+              setRodando("ler");
+              setAviso(null);
+              const x = await chamar("POST", undefined, "/api/admin/sankhya/sincronizar");
+              setAviso({ ok: x.ok, texto: x.ok ? (x.mensagem ?? "Pronto.") : (x.erro ?? "Falhou") });
+              setRodando("");
+            }}
+          >
+            {rodando === "ler" ? "Lendo… (pode levar 1 a 2 minutos)" : "Ler o Sankhya agora"}
+          </button>
+        </div>
       </div>
-      {r && <Aviso tom={r.ok ? "ok" : "critico"}>{r.texto}</Aviso>}
-      {r?.ok &&
-        ([
-          ["Empresas", r.empresas],
-          ["Locais de estoque", r.locais],
-        ] as const).map(([titulo, linhas]) =>
-          linhas && linhas.length > 0 ? (
-            <details key={titulo} open className="text-sm">
-              <summary className="cursor-pointer py-1 text-texto-2">{titulo} ({linhas.length})</summary>
-              <div className="max-h-72 overflow-auto border border-borda">
-                <table className="w-full text-left">
-                  <thead className="sticky top-0 bg-superficie text-texto-2">
-                    <tr>{Object.keys(linhas[0]).map((c) => <th key={c} className="px-2 py-1.5 font-normal">{c}</th>)}</tr>
-                  </thead>
-                  <tbody className="divide-y divide-borda">
-                    {linhas.map((l, i) => (
-                      <tr key={i}>{Object.values(l).map((v, j) => <td key={j} className="num px-2 py-1">{v ?? ""}</td>)}</tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          ) : null,
-        )}
+      {aviso && <Aviso tom={aviso.ok ? "ok" : "critico"}>{aviso.texto}</Aviso>}
+
+      {locais && locais.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-texto-2">
+            Diga qual local é cada estoque. Os marcados como &quot;Não usar&quot; ficam de fora.
+          </p>
+          <div className="max-h-96 overflow-auto border border-borda">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-superficie text-texto-2">
+                <tr>
+                  <th className="px-3 py-2 font-normal">Código</th>
+                  <th className="px-3 py-2 font-normal">Local no Sankhya</th>
+                  <th className="px-3 py-2 font-normal">Estoque no sistema</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-borda">
+                {locais.map((l) => {
+                  const cod = Number(l.CODLOCAL);
+                  const inativo = String(l.ATIVO ?? "S") === "N";
+                  return (
+                    <tr key={cod} className={inativo ? "text-texto-2" : ""}>
+                      <td className="num px-3 py-1.5">{cod}</td>
+                      <td className="px-3 py-1.5">
+                        {String(l.DESCRLOCAL ?? "")}
+                        {inativo && " (inativo)"}
+                      </td>
+                      <td className="px-3 py-1.5">
+                        <select
+                          value={mapa[cod] ?? ""}
+                          onChange={(e) => setMapa((m) => ({ ...m, [cod]: e.target.value as EstoqueMapa }))}
+                          className="min-h-9 rounded border border-borda-forte bg-fundo px-2"
+                          aria-label={`Estoque do local ${cod}`}
+                        >
+                          {OPCOES_ESTOQUE.map(([v, t]) => (
+                            <option key={v} value={v}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex justify-end">
+            <button
+              disabled={Boolean(rodando)}
+              className={botao}
+              onClick={async () => {
+                setRodando("mapa");
+                setAviso(null);
+                const corpo = locais
+                  .map((l) => ({ codlocal: Number(l.CODLOCAL), estoque: mapa[Number(l.CODLOCAL)] ?? "", descricao: String(l.DESCRLOCAL ?? "") }))
+                  .filter((l) => l.estoque);
+                const x = await chamar("PUT", { mapa: corpo }, "/api/admin/sankhya/mapa");
+                setAviso({ ok: x.ok, texto: x.ok ? (x.mensagem ?? "Salvo.") : (x.erro ?? "Falhou") });
+                setRodando("");
+              }}
+            >
+              {rodando === "mapa" ? "Salvando…" : `Salvar (${mapeados} local${mapeados === 1 ? "" : "is"})`}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
