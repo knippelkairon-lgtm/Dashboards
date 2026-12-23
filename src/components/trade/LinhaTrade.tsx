@@ -39,9 +39,9 @@ export const COLUNAS_TRADE = "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0
  *   T3  text-sm   — rótulos
  * As três colunas começam com uma linha T1, então ficam alinhadas pelo topo.
  */
-const T1 = "text-xl leading-tight font-medium";
-const T2 = "text-base leading-snug text-texto-2";
-const T3 = "text-sm text-texto-2";
+const T1 = "text-lg leading-tight font-medium";
+const T2 = "text-[15px] leading-snug text-texto-2";
+const T3 = "text-[13px] text-texto-2";
 
 const soma = (v: number[]) => v.reduce((s, x) => s + x, 0);
 
