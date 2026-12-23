@@ -46,7 +46,7 @@ export function Menu() {
     <header className="nao-imprimir sticky top-0 z-30 border-b border-borda bg-fundo/95 backdrop-blur">
       <div className="flex h-14 items-center gap-6 px-4 sm:px-6 md:px-8">
         <Link href={itens[0]?.href ?? "/"} aria-label="Início" className="block shrink-0">
-          <Logo altura="28px" />
+          <Logo altura="34px" />
         </Link>
         <nav className="hidden h-full items-stretch gap-6 md:flex">
           {itens.map((i) => {
