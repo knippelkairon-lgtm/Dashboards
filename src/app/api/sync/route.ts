@@ -29,7 +29,7 @@ async function sincronizar(): Promise<Resultado> {
 
   // Agente de IA: gera as sugestões do Trade Marketing com os dados atuais (só o que mudou).
   const painel = await obterPainelTrade();
-  const ia = await gerarSugestoesTrade(painel.alertas);
+  const ia = await gerarSugestoesTrade(painel.alertas, false, painel.regras);
   return { ok: okSankhya && Boolean(ia && !ia.falhas.length), mensagem: `${sankhya} ${textoResumoIA(ia)}` };
 }
 

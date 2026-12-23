@@ -2,7 +2,7 @@
 import { useId, useState } from "react";
 import { cobertura, inteiro, moeda, moedaCurta, porcentagem } from "@/lib/formato";
 import { REGRAS_PADRAO } from "@/lib/regras";
-import { NOMES_ESTOQUE, type AlertaTrade, type Gravidade } from "@/lib/tipos";
+import { NOMES_ESTOQUE, type AlertaTrade, type Gravidade, type RegrasNegocio } from "@/lib/tipos";
 import { BotaoConcluir, Tag, corTom, type Tom } from "../ui";
 
 export const TOM_GRAVIDADE: Record<Gravidade, Tom> = {
@@ -46,10 +46,10 @@ const T3 = "text-[13px] text-texto-2";
 const soma = (v: number[]) => v.reduce((s, x) => s + x, 0);
 
 /** Até quanto dá para descontar sem furar a margem mínima nem o desconto máximo. */
-function limiteDesconto(a: AlertaTrade) {
+function limiteDesconto(a: AlertaTrade, regras: RegrasNegocio) {
   const { custoUnitario: custo, precoVenda: preco } = a.produto;
-  const pelaMargem = preco > 0 ? 1 - custo / (1 - REGRAS_PADRAO.margemMinima) / preco : 0;
-  const desconto = Math.max(0, Math.min(REGRAS_PADRAO.descontoMaximo, pelaMargem));
+  const pelaMargem = preco > 0 ? 1 - custo / (1 - regras.margemMinima) / preco : 0;
+  const desconto = Math.max(0, Math.min(regras.descontoMaximo, pelaMargem));
   return { desconto, precoMinimo: preco * (1 - desconto) };
 }
 
@@ -145,8 +145,11 @@ export function LinhaTrade({
   alerta,
   onConcluir,
   gravidadeGrupo,
+  regras = REGRAS_PADRAO,
 }: {
   alerta: AlertaTrade;
+  /** Regras de cálculo em vigor (margem mínima e desconto máximo). */
+  regras?: RegrasNegocio;
   onConcluir: (texto: string) => void;
   /** Só mostra a etiqueta do produto se for diferente da categoria. */
   gravidadeGrupo?: Gravidade;
@@ -157,7 +160,7 @@ export function LinhaTrade({
   const antes = soma(v.slice(0, 4));
   const agora = soma(v.slice(-4));
   const variacao = antes > 0 ? agora / antes - 1 : null;
-  const limite = limiteDesconto(alerta);
+  const limite = limiteDesconto(alerta, regras);
   const coberturaTexto =
     alerta.coberturaDias !== null && alerta.coberturaDias >= 365
       ? `${(alerta.coberturaDias / 365).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} anos`
@@ -192,7 +195,7 @@ export function LinhaTrade({
           <Numero
             rotulo="Margem"
             valor={porcentagem(alerta.margemAtual)}
-            cor={alerta.margemAtual < REGRAS_PADRAO.margemMinima ? "var(--critico)" : undefined}
+            cor={alerta.margemAtual < regras.margemMinima ? "var(--critico)" : undefined}
           />
         </dl>
       </div>

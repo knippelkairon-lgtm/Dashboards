@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   try {
     await exigirAdmin(req);
     const painel = await obterPainelTrade();
-    const r = await gerarSugestoesTrade(painel.alertas, true);
+    const r = await gerarSugestoesTrade(painel.alertas, true, painel.regras);
     if (!r) return Response.json({ erro: "Cadastre a chave do Claude antes." }, { status: 400, headers: SEM_CACHE });
     return Response.json({ ok: true, mensagem: textoResumoIA(r), resumo: r }, { headers: SEM_CACHE });
   } catch (e) {

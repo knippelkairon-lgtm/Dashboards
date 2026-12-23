@@ -183,10 +183,114 @@ function Cofre() {
           </ul>
         </details>
       )}
+      <EditorRegras chamar={chamar} />
       <TesteSankhya chamar={chamar} />
       <AgenteIA chamar={chamar} />
       <GestaoUsuarios chamar={chamarUsuarios} />
     </div>
+  );
+}
+
+type CampoRegra = "margemSegurancaDias" | "coberturaAlvoDias" | "margemMinima" | "descontoMaximo" | "taxaSelicAnual";
+
+/** Rótulo, unidade e se é porcentagem (guardado como fração, mostrado como %). */
+const CAMPOS_REGRA: { chave: CampoRegra; rotulo: string; ajuda: string; pct: boolean; unidade: string }[] = [
+  { chave: "margemSegurancaDias", rotulo: "Folga de segurança", ajuda: "Dias a mais além do prazo do fornecedor (Compras).", pct: false, unidade: "dias" },
+  { chave: "coberturaAlvoDias", rotulo: "Cada compra deve cobrir", ajuda: "Quantos dias de consumo a compra sugerida cobre (Compras).", pct: false, unidade: "dias" },
+  { chave: "margemMinima", rotulo: "Margem mínima", ajuda: "A IA não sugere promoção abaixo disso (Trade Marketing).", pct: true, unidade: "%" },
+  { chave: "descontoMaximo", rotulo: "Desconto máximo", ajuda: "Maior desconto que a IA pode sugerir (Trade Marketing).", pct: true, unidade: "%" },
+  { chave: "taxaSelicAnual", rotulo: "Selic", ajuda: "Usada no custo financeiro do estoque parado, ao ano.", pct: true, unidade: "% ao ano" },
+];
+
+/** Regras de cálculo editáveis. Valores em % são mostrados em % e guardados como fração. */
+function EditorRegras({
+  chamar,
+}: {
+  chamar: (
+    metodo: "GET" | "PUT",
+    corpo?: object,
+    url?: string,
+  ) => Promise<{ ok: boolean; erro?: string; mensagem?: string; regras?: Record<CampoRegra, number> & { atualizadoEm?: string; atualizadoPor?: string } }>;
+}) {
+  const [valores, setValores] = useState<Record<CampoRegra, string> | null>(null);
+  const [origem, setOrigem] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  useEffect(() => {
+    chamar("GET", undefined, "/api/admin/regras").then((r) => {
+      if (!r.ok || !r.regras) {
+        setAviso({ ok: false, texto: r.erro ?? "Não foi possível ler as regras." });
+        return;
+      }
+      const reg = r.regras;
+      setValores(
+        Object.fromEntries(
+          CAMPOS_REGRA.map((c) => [c.chave, String(c.pct ? +(reg[c.chave] * 100).toFixed(2) : reg[c.chave]).replace(".", ",")]),
+        ) as Record<CampoRegra, string>,
+      );
+      setOrigem(reg.atualizadoPor ? `Alterado por ${reg.atualizadoPor} em ${dataHora(reg.atualizadoEm!)}` : "Valores padrão (nunca alterados)");
+    });
+  }, [chamar]);
+
+  return (
+    <section className="flex flex-col gap-3 border-t border-borda pt-4">
+      <div>
+        <p className="font-medium">Regras de cálculo</p>
+        <p className="text-sm text-texto-2">{origem ?? "Carregando…"}</p>
+      </div>
+      {valores && (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSalvando(true);
+            setAviso(null);
+            const corpo = Object.fromEntries(
+              CAMPOS_REGRA.map((c) => {
+                const n = Number(valores[c.chave].replace(",", "."));
+                return [c.chave, c.pct ? +(n / 100).toFixed(6) : n];
+              }),
+            );
+            const r = await chamar("PUT", corpo, "/api/admin/regras");
+            setAviso({ ok: r.ok, texto: r.ok ? (r.mensagem ?? "Salvo.") : (r.erro ?? "Falhou") });
+            setSalvando(false);
+          }}
+        >
+          <ul className="divide-y divide-borda border-y border-borda">
+            {CAMPOS_REGRA.map((c) => (
+              <li key={c.chave} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <label htmlFor={`regra-${c.chave}`} className="min-w-0">
+                  <span className="block">{c.rotulo}</span>
+                  <span className="block text-sm text-texto-2">{c.ajuda}</span>
+                </label>
+                <span className="flex items-center gap-2">
+                  <input
+                    id={`regra-${c.chave}`}
+                    inputMode="decimal"
+                    value={valores[c.chave]}
+                    onChange={(e) => setValores((v) => (v ? { ...v, [c.chave]: e.target.value } : v))}
+                    className="num min-h-10 w-24 rounded border border-borda-forte bg-fundo px-3 text-right"
+                    required
+                  />
+                  <span className="w-16 text-sm text-texto-2">{c.unidade}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="submit"
+              disabled={salvando}
+              className="min-h-10 rounded border border-borda-forte px-4 py-2 text-sm hover:bg-superficie-2 disabled:opacity-50"
+            >
+              {salvando ? "Salvando…" : "Salvar regras"}
+            </button>
+          </div>
+        </form>
+      )}
+      {aviso && <Aviso tom={aviso.ok ? "ok" : "critico"}>{aviso.texto}</Aviso>}
+    </section>
   );
 }
 

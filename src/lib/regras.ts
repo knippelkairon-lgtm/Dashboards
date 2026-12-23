@@ -16,6 +16,28 @@ export const REGRAS_PADRAO: RegrasNegocio = {
   taxaSelicAnual: 0.145,
 };
 
+/** Limites aceitos ao editar as regras (no navegador e de novo no servidor). */
+export const LIMITES_REGRAS: Record<keyof RegrasNegocio, { min: number; max: number; inteiro?: boolean }> = {
+  margemSegurancaDias: { min: 0, max: 90, inteiro: true },
+  coberturaAlvoDias: { min: 1, max: 365, inteiro: true },
+  margemMinima: { min: 0, max: 0.9 },
+  descontoMaximo: { min: 0, max: 0.9 },
+  taxaSelicAnual: { min: 0, max: 1 },
+};
+
+/** Devolve as regras válidas, ou a mensagem de erro. */
+export function validarRegras(x: unknown): RegrasNegocio | string {
+  if (!x || typeof x !== "object") return "Regras inválidas";
+  const o = x as Record<string, unknown>;
+  const r = {} as RegrasNegocio;
+  for (const [k, lim] of Object.entries(LIMITES_REGRAS) as [keyof RegrasNegocio, (typeof LIMITES_REGRAS)[keyof RegrasNegocio]][]) {
+    const v = Number(o[k]);
+    if (!Number.isFinite(v) || v < lim.min || v > lim.max || (lim.inteiro && !Number.isInteger(v))) return `Valor fora do limite: ${k}`;
+    r[k] = v;
+  }
+  return r;
+}
+
 /** A partir de quantos dias de folga um item entra na lista de Compras. */
 const JANELA_MONITORAR_DIAS = 30;
 const JANELA_ATENCAO_DIAS = 10;

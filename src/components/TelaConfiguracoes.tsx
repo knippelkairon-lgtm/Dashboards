@@ -1,7 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { porcentagem } from "@/lib/formato";
-import { REGRAS_PADRAO } from "@/lib/regras";
 import { CofreChaves } from "./CofreChaves";
 import { Cabecalho, Tag } from "./ui";
 
@@ -22,22 +20,10 @@ export function TelaConfiguracoes() {
       .catch(() => setStatus(null));
   }, []);
 
-  const regras = [
-    { rotulo: "Folga de segurança além do prazo do fornecedor", valor: `${REGRAS_PADRAO.margemSegurancaDias} dias` },
-    { rotulo: "Cada compra deve cobrir", valor: `${REGRAS_PADRAO.coberturaAlvoDias} dias` },
-    { rotulo: "Margem mínima nas promoções (Trade)", valor: porcentagem(REGRAS_PADRAO.margemMinima) },
-    { rotulo: "Desconto máximo (Trade)", valor: porcentagem(REGRAS_PADRAO.descontoMaximo) },
-    {
-      rotulo: "Custo financeiro do estoque parado (Selic)",
-      valor: `${(REGRAS_PADRAO.taxaSelicAnual * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao ano`,
-    },
-    { rotulo: "Ajustes de estoque", valor: "Desconsiderados" },
-    { rotulo: "Alerta concluído volta a aparecer depois de", valor: "7 dias, se o problema continuar" },
-  ];
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Cabecalho titulo="Configurações" subtitulo="Chaves, usuários, integrações e regras de cálculo." />
+      <Cabecalho titulo="Configurações" subtitulo="Chaves, regras de cálculo, Sankhya, usuários e integrações." />
 
       <section className="mb-10">
         <h2 className="titulo mb-1 text-2xl">Chaves e usuários</h2>
@@ -72,17 +58,6 @@ export function TelaConfiguracoes() {
         </ul>
       </section>
 
-      <section className="mb-8">
-        <h2 className="titulo mb-3 text-2xl">Regras de cálculo</h2>
-        <dl className="divide-y divide-borda border-y border-borda">
-          {regras.map((r) => (
-            <div key={r.rotulo} className="flex items-center justify-between gap-4 py-3.5 text-sm">
-              <dt className="text-texto-2">{r.rotulo}</dt>
-              <dd className="num font-medium">{r.valor}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
 
     </div>
   );

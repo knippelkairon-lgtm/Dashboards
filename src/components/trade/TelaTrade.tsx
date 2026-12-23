@@ -5,7 +5,7 @@ import { cobertura, inteiro, moeda, moedaCurta } from "@/lib/formato";
 import { concluirAlerta, idsOcultos, marcarVistos, useRegistros } from "@/lib/registro";
 import { REGRAS_PADRAO } from "@/lib/regras";
 import { agruparPorGrupo, ROTULO_GRAVIDADE, type GrupoTrade } from "@/lib/regras-trade";
-import type { AlertaTrade } from "@/lib/tipos";
+import type { AlertaTrade, RegrasNegocio } from "@/lib/tipos";
 import { ConcluidosRecentes } from "../ConcluidosRecentes";
 import { Cabecalho, corTom, Tag, Vazio } from "../ui";
 import { useSessao } from "../Sessao";
@@ -19,7 +19,7 @@ function coberturaCurta(dias: number | null): string {
 }
 
 const custoDe = (g: GrupoTrade) => g.custoFinanceiro ?? g.custoFinanceiroMes;
-const SELIC = `Selic ${(REGRAS_PADRAO.taxaSelicAnual * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% a.a.`;
+const textoSelic = (taxa: number) => `Selic ${(taxa * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% a.a.`;
 
 /** Lista de categorias (feita para dezenas delas): busca, gravidade e uma barra do tamanho do custo financeiro. */
 function ListaCategorias({
@@ -105,9 +105,11 @@ function DetalheCategoria({
   g,
   acaoGrupo,
   onConcluir,
+  regras,
 }: {
   g: GrupoTrade;
   acaoGrupo?: string;
+  regras: RegrasNegocio;
   onConcluir: (a: AlertaTrade, texto: string) => void;
 }) {
   const tom = TOM_GRAVIDADE[g.gravidade];
@@ -146,7 +148,7 @@ function DetalheCategoria({
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {g.alertas.map((a) => (
-          <LinhaTrade key={a.id} alerta={a} gravidadeGrupo={g.gravidade} onConcluir={(t) => onConcluir(a, t)} />
+          <LinhaTrade key={a.id} alerta={a} gravidadeGrupo={g.gravidade} regras={regras} onConcluir={(t) => onConcluir(a, t)} />
         ))}
       </ul>
     </section>
@@ -223,7 +225,7 @@ export function TelaTrade() {
           dados ? (
             <span className="num text-base text-texto-2">
               <span className="text-texto">{moedaCurta(valorTotal)}</span> parados, custando{" "}
-              <span className="text-serio" title={`Na cobertura, ${SELIC}`}>{moedaCurta(custoTotal)}</span> em {grupos.length} categorias
+              <span className="text-serio" title={`Na cobertura, ${textoSelic((dados.regras ?? REGRAS_PADRAO).taxaSelicAnual)}`}>{moedaCurta(custoTotal)}</span> em {grupos.length} categorias
               {urgentes > 0 && <span className="text-critico">, {urgentes} produtos urgentes</span>}
             </span>
           ) : undefined
@@ -238,7 +240,7 @@ export function TelaTrade() {
           <div className="max-h-[50vh] min-h-0 lg:max-h-none">
             <ListaCategorias grupos={grupos} atual={grupo.grupo} onEscolher={setEscolhido} />
           </div>
-          <DetalheCategoria g={grupo} acaoGrupo={dados.acoesGrupo?.[grupo.grupo]} onConcluir={concluir} />
+          <DetalheCategoria g={grupo} acaoGrupo={dados.acoesGrupo?.[grupo.grupo]} regras={dados.regras ?? REGRAS_PADRAO} onConcluir={concluir} />
         </div>
       ) : (
         !erro && !dados && <div className="h-[60vh]" aria-hidden />

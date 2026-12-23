@@ -2,8 +2,8 @@ import "server-only";
 // Leitura do Sankhya: estoque por local, saídas e vendas das últimas 8 semanas, custo e último fornecedor.
 // Monta os itens do Compras e os produtos do Trade Marketing e guarda no Supabase (tabela dados_sankhya).
 // Só consultas SELECT. Os locais de estoque usados são os mapeados em Configurações (tabela mapa_estoques).
-import { REGRAS_PADRAO } from "@/lib/regras";
 import { ESTOQUES_TRADE, type ItemEstoque, type ProdutoTrade, type TipoEstoque } from "@/lib/tipos";
+import { lerRegras } from "./regras-salvas";
 import { consultar, type Linha } from "./sankhya";
 import { supabaseAdmin, supabaseConfigurado } from "./supabase-admin";
 
@@ -101,7 +101,7 @@ export async function lerSankhya(): Promise<DadosSankhya> {
   const tipoDoLocal = new Map(mapa.map((m) => [m.codlocal, m.estoque]));
   const locais = mapa.map((m) => Math.trunc(m.codlocal)).join(", ");
 
-  const d = await dialeto();
+  const [d, regras] = await Promise.all([dialeto(), lerRegras()]);
   const s = sql(d);
   const produtosDosLocais = `SELECT DISTINCT CODPROD FROM TGFEST WHERE CODLOCAL IN (${locais}) AND CODPARC = 0`;
 
@@ -245,7 +245,7 @@ export async function lerSankhya(): Promise<DadosSankhya> {
       const antes = soma(a.vendas.slice(0, 4));
       const agora = soma(a.vendas.slice(-4));
       const precoVenda =
-        qtdVendida > 0 ? a.vlrVenda / qtdVendida : custoUnit > 0 ? custoUnit / (1 - REGRAS_PADRAO.margemMinima) : 0;
+        qtdVendida > 0 ? a.vlrVenda / qtdVendida : custoUnit > 0 ? custoUnit / (1 - regras.margemMinima) : 0;
       produtos.push({
         codigo: a.codigo,
         nome,

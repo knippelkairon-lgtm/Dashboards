@@ -1,6 +1,6 @@
 // Regras do Trade Marketing: o que está parado ou vendendo menos, do pior para o melhor.
 import { REGRAS_PADRAO } from "./regras";
-import type { AlertaTrade, Gravidade, ProdutoTrade, TipoEstoque } from "./tipos";
+import type { AlertaTrade, Gravidade, ProdutoTrade, RegrasNegocio, TipoEstoque } from "./tipos";
 import { ESTOQUES_TRADE } from "./tipos";
 
 type Sugestao = Pick<AlertaTrade, "acao" | "risco" | "nivelRisco">;
@@ -61,6 +61,7 @@ export function gerarAlertasTrade(
   produtos: ProdutoTrade[],
   sugestoes: Record<string, Sugestao>,
   origem: AlertaTrade["origemSugestao"],
+  regras: RegrasNegocio = REGRAS_PADRAO,
   estoques: TipoEstoque[] = ESTOQUES_TRADE,
 ): AlertaTrade[] {
   return produtos
@@ -85,8 +86,8 @@ export function gerarAlertasTrade(
         margemAtual: margem(p),
         vendaDiaria: porDia,
         coberturaDias: cobertura,
-        custoFinanceiro: cobertura === null ? null : custoFinanceiro(valorParado(p), cobertura),
-        custoFinanceiroMes: custoFinanceiro(valorParado(p), 30),
+        custoFinanceiro: cobertura === null ? null : custoFinanceiro(valorParado(p), cobertura, regras.taxaSelicAnual),
+        custoFinanceiroMes: custoFinanceiro(valorParado(p), 30, regras.taxaSelicAnual),
         ...s,
         origemSugestao: origem,
       };

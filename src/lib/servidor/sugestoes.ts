@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { REGRAS_PADRAO } from "@/lib/regras";
 import { agruparPorGrupo, type GrupoTrade } from "@/lib/regras-trade";
-import type { AlertaTrade } from "@/lib/tipos";
+import type { AlertaTrade, RegrasNegocio } from "@/lib/tipos";
 import { ErroAgente, MODELO, sugerirParaGrupo, VERSAO_PROMPT, type SugestaoGerada } from "./agente-trade";
 import { obterSegredo } from "./segredos";
 import { supabaseAdmin, supabaseConfigurado } from "./supabase-admin";
@@ -22,11 +22,11 @@ export interface SugestoesSalvas {
 const VAZIO: SugestoesSalvas = { produtos: {}, grupos: {} };
 
 /** Impressão digital dos dados do grupo: muda quando estoque, vendas, preço ou regras mudam. */
-function hashGrupo(g: GrupoTrade): string {
+function hashGrupo(g: GrupoTrade, regras: RegrasNegocio): string {
   const dados = {
     v: VERSAO_PROMPT,
     m: MODELO,
-    r: REGRAS_PADRAO,
+    r: regras,
     p: g.alertas
       .map((a) => [a.produto.codigo, a.produto.quantidade, a.produto.custoUnitario, a.produto.precoVenda, a.produto.vendasSemanais, a.gravidade])
       .sort(),
@@ -60,7 +60,11 @@ export interface ResumoGeracao {
 }
 
 /** Gera (ou atualiza) as sugestões da IA para os alertas do Trade Marketing. */
-export async function gerarSugestoesTrade(alertas: AlertaTrade[], forcar = false): Promise<ResumoGeracao | null> {
+export async function gerarSugestoesTrade(
+  alertas: AlertaTrade[],
+  forcar = false,
+  regras: RegrasNegocio = REGRAS_PADRAO,
+): Promise<ResumoGeracao | null> {
   const chave = await obterSegredo("ANTHROPIC_API_KEY").catch(() => null);
   if (!chave || !supabaseConfigurado()) return null;
 
@@ -75,15 +79,15 @@ export async function gerarSugestoesTrade(alertas: AlertaTrade[], forcar = false
   const resumo: ResumoGeracao = { gerados: 0, pulados: 0, falhas: [], descartados: 0 };
   const fila = grupos.filter((g) => {
     const s = anterior.get(g.grupo);
-    const atual = !forcar && s && s.entrada_hash === hashGrupo(g) && new Date(s.gerada_em).getTime() > limite;
+    const atual = !forcar && s && s.entrada_hash === hashGrupo(g, regras) && new Date(s.gerada_em).getTime() > limite;
     if (atual) resumo.pulados++;
     return !atual;
   });
 
   async function processar(g: GrupoTrade) {
     try {
-      const r = await sugerirParaGrupo(cliente, g);
-      const hash = hashGrupo(g);
+      const r = await sugerirParaGrupo(cliente, g, regras);
+      const hash = hashGrupo(g, regras);
       const agora = new Date().toISOString();
       const linhas = Object.entries(r.produtos).map(([codigo, s]) => ({
         produto_codigo: codigo,
