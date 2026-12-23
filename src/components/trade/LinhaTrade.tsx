@@ -70,7 +70,7 @@ function BarrasVendas({ valores }: { valores: number[] }) {
 function Numero({ rotulo, valor, tom }: { rotulo: string; valor: string; tom?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[13px] text-texto-2 2xl:text-sm">{rotulo}</dt>
+      <dt className="truncate text-[13px] text-texto-2 2xl:text-sm" title={rotulo}>{rotulo}</dt>
       <dd className={`num numero-grande truncate text-lg 2xl:text-xl ${tom ?? ""}`}>{valor}</dd>
     </div>
   );
@@ -110,9 +110,9 @@ export function LinhaTrade({
           {NOMES_ESTOQUE[p.estoque]}, custo {moeda(p.custoUnitario)}, preço {moeda(p.precoVenda)}
         </p>
         <dl className="mt-3 grid grid-cols-3 gap-x-5 gap-y-3">
-          <Numero rotulo="Em estoque" valor={`${inteiro(p.quantidade)} un`} />
-          <Numero rotulo="Valor parado" valor={moedaCurta(alerta.valorParado)} />
-          <Numero rotulo="Vale na venda" valor={moedaCurta(p.quantidade * p.precoVenda)} />
+          <Numero rotulo="Estoque" valor={`${inteiro(p.quantidade)} un`} />
+          <Numero rotulo="Parado" valor={moedaCurta(alerta.valorParado)} />
+          <Numero rotulo="Na venda" valor={moedaCurta(p.quantidade * p.precoVenda)} />
           <Numero
             rotulo="Cobertura"
             valor={
@@ -122,11 +122,11 @@ export function LinhaTrade({
             }
           />
           <Numero
-            rotulo={alerta.custoFinanceiro === null ? "Custo / 30 dias" : "Custo financeiro"}
+            rotulo={alerta.custoFinanceiro === null ? "Custo/mês" : "Custo fin."}
             valor={moedaCurta(alerta.custoFinanceiro ?? alerta.custoFinanceiroMes)}
             tom="text-serio"
           />
-          <Numero rotulo="Margem atual" valor={porcentagem(alerta.margemAtual)} tom={margemBaixa ? "text-critico" : undefined} />
+          <Numero rotulo="Margem" valor={porcentagem(alerta.margemAtual)} tom={margemBaixa ? "text-critico" : undefined} />
         </dl>
       </div>
 
