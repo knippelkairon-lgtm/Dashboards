@@ -138,9 +138,9 @@ function DetalheCategoria({
           </p>
         )}
       </header>
-      <div className={`hidden shrink-0 gap-x-8 border-b border-borda py-2 pr-5 pl-6 text-[13px] text-texto-2 xl:grid ${COLUNAS_TRADE}`}>
-        <span>Produto e números</span>
-        <span>Vendas por semana</span>
+      <div className={`hidden shrink-0 gap-x-10 border-b border-borda py-2.5 pr-5 pl-6 text-sm text-texto-2 xl:grid ${COLUNAS_TRADE}`}>
+        <span>Produto</span>
+        <span>Vendas</span>
         <span>Sugestão do Agente de IA</span>
         <span className="w-[88px]" />
       </div>
