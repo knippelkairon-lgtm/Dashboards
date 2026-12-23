@@ -59,7 +59,7 @@ export function LinhaCompra({ alerta, onConcluir }: { alerta: AlertaCompra; onCo
       <span aria-hidden className="absolute top-2.5 bottom-2.5 left-0 w-[3px]" style={{ background: corTom(tom) }} />
       <span className="sr-only">{NOME_URGENCIA[urgencia]}.</span>
 
-      <h3 className="truncate text-[15px] font-medium" title={item.nome}>{item.nome}</h3>
+      <h3 className="text-[15px] leading-snug font-medium break-words hyphens-auto" title={item.nome}>{item.nome}</h3>
 
       <div className="flex items-baseline justify-between gap-3 text-[13px]">
         <span
